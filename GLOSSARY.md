@@ -24,6 +24,45 @@ A **Repeat** whose next date comes from the calendar, whenever the last one was 
 **Rolling repeat**:
 A **Repeat** whose next date is counted from when the **Reminder** was last done (e.g. 6 months after the last AC service).
 
+**Done**:
+What the user marks a **Reminder** when they've done it. It is recorded in the Reminder's history.
+_Avoid_: Complete, finished, checked off
+
+**Snooze**:
+Putting off a **Reminder**'s **Alert** for a short while (e.g. 15 minutes), without changing its date.
+
+**Skip**:
+Choosing not to do one occurrence of a **Reminder**. It is recorded in the history, and a **Repeat** moves on to the next one.
+
+**Overdue**:
+The state of a **Reminder** whose date has passed without being marked **Done** or **Skipped**, and that stays on its original date.
+_Avoid_: Late, missed
+
+**Carry over**:
+Moving a **Reminder** that wasn't **Done** to the next day automatically, every day, until it is.
+_Avoid_: Roll over (too close to **Rolling repeat**), postpone
+
+### Households
+
+**Household**:
+A group of people, usually a family, who share **Items** and **Reminders**.
+_Avoid_: Family, group, team, space
+
+**Member**:
+A person who belongs to a **Household**.
+_Avoid_: User (when meaning someone in a Household)
+
+**Shared**:
+Visible to every **Member** of the **Household**.
+
+**Private**:
+Visible only to the **Member** who created it.
+_Avoid_: Hidden, personal
+
+**Assignee**:
+The **Member** a **Reminder** is for, who gets its **Alerts**.
+_Avoid_: Owner, responsible person
+
 ### Things you own
 
 **Item**:
