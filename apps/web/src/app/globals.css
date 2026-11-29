@@ -5,17 +5,28 @@
   --color-page: var(--page);
   --color-screen: var(--screen);
   --color-surface: var(--surface);
+  --color-tile: var(--tile);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-on-accent: var(--on-accent);
+  --color-sage: var(--sage);
+  --color-sage-deep: var(--sage-deep);
+  --color-forest-deep: var(--forest-deep);
+  --color-on-forest: var(--on-forest);
   --color-on-person: var(--on-person);
   --color-danger: var(--danger);
+  --color-status-red: var(--status-red);
+  --color-status-amber: var(--status-amber);
   --color-status-blue: var(--status-blue);
-  --font-sans: "Figtree Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+  --color-status-neutral: var(--status-neutral);
+  --color-status-done: var(--status-done);
+  --font-sans: "DM Sans Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --ease-out-soft: cubic-bezier(0.2, 1, 0.2, 1);
 }
 
 body {
@@ -30,9 +41,220 @@ body {
   outline-offset: 2px;
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+/* Display headings: Newsreader at its display optical size, set tight like the Framer design. */
+.display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 450;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* ---------- Motion (D-089): recreated from the template the owner liked ---------- */
+
+/* Letters rise into place, one after another. */
+.rise-word {
+  display: inline-flex;
+  overflow: hidden;
+  padding: 0 0.08em 0.14em;
+  margin: 0 -0.08em -0.14em;
+}
+.rise {
+  display: inline-block;
+  transform: translateY(115%);
+  animation: rise 1s var(--ease-out-soft) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes rise {
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Words fade up, one after another. */
+.fade-up {
+  opacity: 0;
+  transform: translateY(0.55em);
+  animation: fade-up 0.8s var(--ease-out-soft) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes fade-up {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cards and bubbles slide in from the right. */
+.slide-in {
+  opacity: 0;
+  transform: translateX(48px);
+  animation: slide-in 1s var(--ease-out-soft) forwards;
+  animation-delay: var(--d, 0ms);
+}
+.bubble-in {
+  opacity: 0;
+  transform: translateX(28px);
+  animation: slide-in 0.7s var(--ease-out-soft) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes slide-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The hand-drawn line under "remember." draws itself. */
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.1s var(--ease-out-soft) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Button and link labels roll over on hover: each letter slides up, a copy slides in below. */
+.roll {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.roll-row {
+  display: inline-flex;
+}
+.roll-row--next {
+  position: absolute;
+  inset: 0;
+}
+.roll-row > span {
+  display: inline-block;
+  transition: transform 0.38s var(--ease-out-soft);
+  transition-delay: calc(var(--i) * 14ms);
+}
+.roll-row--next > span {
+  transform: translateY(105%);
+}
+@media (hover: hover) {
+  .group:hover .roll-row--now > span,
+  .group:focus-visible .roll-row--now > span {
+    transform: translateY(-105%);
+  }
+  .group:hover .roll-row--next > span,
+  .group:focus-visible .roll-row--next > span {
+    transform: translateY(0);
+  }
+}
+
+/* A strip of everyday things scrolling past. */
+.marquee {
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Sections rise gently into view while scrolling (where the browser supports it). */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 22%;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A light sweeps down the bill while "AI reads" it. */
+@keyframes scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(300%);
+  }
+}
+
+/* Small typing dots while "AI reads the bill". */
+.typing-dot {
+  animation: typing 1s ease-in-out infinite;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  html {
+    scroll-behavior: auto;
+  }
+  .rise,
+  .fade-up,
+  .slide-in,
+  .bubble-in,
+  .draw,
+  .reveal,
+  .typing-dot {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+  }
+  .roll-row > span {
+    transition: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
   }
 }

@@ -24,16 +24,16 @@ export function usernameProblem(input: string): string | null {
   return null;
 }
 
-/** Each person picks one; it marks everything they add (D-037, D-060). */
+/** Each person picks one; it marks everything they add (D-037, D-060). Muted to sit with the brand (D-088). */
 export const PERSON_COLOURS = [
-  { id: "teal", label: "Teal", light: "#0F9483", dark: "#35C6B2" },
-  { id: "violet", label: "Violet", light: "#7A4BD6", dark: "#A887FF" },
-  { id: "rose", label: "Rose", light: "#D2448B", dark: "#FF7DB9" },
-  { id: "leaf", label: "Leaf", light: "#4E9426", dark: "#84C95C" },
-  { id: "cocoa", label: "Cocoa", light: "#9A6235", dark: "#D49A6A" },
-  { id: "plum", label: "Plum", light: "#8E3B8C", dark: "#D57DD2" },
-  { id: "lagoon", label: "Lagoon", light: "#0E8AA8", dark: "#4FC3E0" },
-  { id: "olive", label: "Olive", light: "#7A8A1C", dark: "#B8C95A" },
+  { id: "teal", label: "Teal", light: "#308477", dark: "#5FB8A9" },
+  { id: "violet", label: "Violet", light: "#8062AB", dark: "#B49BDB" },
+  { id: "rose", label: "Rose", light: "#B45B84", dark: "#E08FB3" },
+  { id: "leaf", label: "Leaf", light: "#5E8C3A", dark: "#9BC77A" },
+  { id: "cocoa", label: "Cocoa", light: "#9A6A45", dark: "#D3A27C" },
+  { id: "plum", label: "Plum", light: "#8E4A8A", dark: "#CC8BC8" },
+  { id: "lagoon", label: "Lagoon", light: "#2E7FA0", dark: "#72BCD9" },
+  { id: "olive", label: "Olive", light: "#7E8A2E", dark: "#BAC56A" },
 ] as const;
 
 export type PersonColourId = (typeof PERSON_COLOURS)[number]["id"];

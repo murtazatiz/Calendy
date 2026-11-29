@@ -3,11 +3,12 @@ import { useColorScheme } from "react-native";
 
 /** Font families loaded in the root layout. */
 export const fonts = {
-  regular: "Figtree_400Regular",
-  medium: "Figtree_500Medium",
-  semibold: "Figtree_600SemiBold",
-  bold: "Figtree_700Bold",
-  display: "BricolageGrotesque_700Bold",
+  regular: "DMSans_400Regular",
+  medium: "DMSans_500Medium",
+  semibold: "DMSans_600SemiBold",
+  bold: "DMSans_700Bold",
+  display: "Newsreader_500Medium",
+  displayItalic: "Newsreader_500Medium_Italic",
 } as const;
 
 /** The shared design colours (packages/core) for the phone's light or dark mode. */

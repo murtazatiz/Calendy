@@ -1,18 +1,20 @@
-import "@fontsource-variable/figtree";
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/dm-sans/wght-italic.css";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/newsreader/opsz-italic.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { ThemeStyle } from "./theme-style";
 
 export const metadata: Metadata = {
   title: { default: "Calendy", template: "%s · Calendy" },
-  description: "Everything your family needs to do or remember, in one place.",
+  description: "One calm place for your family’s medicines, bills, chores and important papers.",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ECEEF3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0E14" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F8EF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F1A15" },
   ],
 };
 

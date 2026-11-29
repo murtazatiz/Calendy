@@ -1,38 +1,34 @@
-import Link from "next/link";
-import { Wordmark } from "@/components/wordmark";
+import { Closing, Devices, FaqSection, Privacy, SiteFooter } from "@/components/home/closing-sections";
+import { Everyday } from "@/components/home/everyday";
+import { Hero } from "@/components/home/hero";
+import { HowItWorks } from "@/components/home/how-it-works";
+import { OldWay } from "@/components/home/old-way";
+import { SiteHeader } from "@/components/home/site-header";
+import { ToastProvider } from "@/components/toast";
 
-// Temporary homepage. The real one is designed from the owner's reference screenshots (issue #29).
+// The public homepage (D-084): the owner's Framer design for content and look (D-088), brought to
+// life with the motion and live demos of the template they liked (D-089).
 export default function HomePage() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 sm:px-8">
-      <header className="flex items-center justify-between py-6">
-        <Wordmark />
-        <Link
-          href="/sign-in"
-          className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:border-line-strong"
-        >
-          Sign in
-        </Link>
-      </header>
-
-      <main className="flex flex-1 flex-col justify-center gap-6 pb-24">
-        <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-6xl">
-          Everything your family needs to remember.
-        </h1>
-        <p className="max-w-xl text-lg text-muted">
-          Medicines, bills, servicing, warranties and the everyday to-dos, shared with the people who help you
-          keep on top of them.
-        </p>
-        <div className="flex flex-wrap items-center gap-4">
-          <Link
-            href="/sign-in"
-            className="rounded-full bg-accent px-6 py-3 font-semibold text-on-accent hover:opacity-90"
-          >
-            Sign in
-          </Link>
-          <p className="text-sm text-muted">Calendy is invite-only for now.</p>
+    <ToastProvider>
+      <div className="overflow-x-clip">
+        <div className="sticky top-[calc(env(safe-area-inset-top,0px)+12px)] z-40 pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] sm:px-8">
+          <SiteHeader />
         </div>
-      </main>
-    </div>
+        <main>
+          <div className="pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] sm:px-8">
+            <Hero />
+          </div>
+          <OldWay />
+          <HowItWorks />
+          <Everyday />
+          <Privacy />
+          <Devices />
+          <FaqSection />
+          <Closing />
+        </main>
+        <SiteFooter />
+      </div>
+    </ToastProvider>
   );
 }

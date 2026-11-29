@@ -140,8 +140,8 @@ export function PersonBadge({ name, colour, size = 32 }: { name: string; colour:
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 20, paddingVertical: 16, gap: 24 },
-  wordmark: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.3 },
-  title: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 },
+  wordmark: { fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.5 },
+  title: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.8 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 },
   field: { gap: 8 },
   label: { fontFamily: fonts.semibold, fontSize: 14 },
