@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Expo's Metro bundler works most reliably with a flat node_modules.
+nodeLinker: hoisted
+
+onlyBuiltDependencies:
+  - supabase
+
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
