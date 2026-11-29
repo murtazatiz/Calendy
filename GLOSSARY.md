@@ -14,6 +14,10 @@ _Avoid_: Task, to-do, chore, event
 The kind of **Reminder** (e.g. Bill, Medicine, Chore). It sets the Reminder's default **Alerts** and whether, when not done, it will **Carry over**, become **Overdue** or be **Passed**.
 _Avoid_: Type, tag, label
 
+**Important**:
+A flag on a **Reminder** that makes it show red when it's late. On by default for the Medicine, Bill, Renewal and Warranty **Categories**.
+_Avoid_: Priority, urgent, starred
+
 **Alert**:
 A notification that tells someone about a **Reminder** at a set moment.
 _Avoid_: Ping, nudge
@@ -71,12 +75,16 @@ How many doses of a medicine are left, counted down each time a dose is marked *
 ### People and Households
 
 **Admin**:
-The person who runs Calendy and decides who can start a **Household**.
+The person who runs Calendy and decides who can join it.
 _Avoid_: Owner, superuser
 
+**Username**:
+The unique name each person picks at sign-up (e.g. @murtaza), used to add them to a **Household**.
+_Avoid_: User ID, handle
+
 **Household**:
-A group of people, usually a family, who share **Items** and **Reminders**.
-_Avoid_: Family, group, team, space
+A group of people who share **Items** and **Reminders**, such as a family at home.
+_Avoid_: Inner Circle, family, group, team, space
 
 **Member**:
 A person who belongs to a **Household**.
@@ -86,7 +94,7 @@ _Avoid_: User (when meaning someone in a Household)
 Visible to every **Member** of the **Household**.
 
 **Private**:
-Visible only to the **Member** who created it and its **Assignee**.
+Visible only to the people involved: its creator, its **Assignee** and its **Watchers**.
 _Avoid_: Hidden, personal
 
 **Assignee**:
@@ -112,6 +120,10 @@ _Avoid_: Attachment, file, upload
 **Suggestion**:
 A proposal from the AI, drawn from a **Document** or a link, to create or change **Items** and **Reminders**. Nothing in it takes effect until the user approves it.
 _Avoid_: Draft, proposal, recommendation
+
+**To review**:
+The list of **Suggestions** waiting for the user to approve or dismiss.
+_Avoid_: Inbox, queue, pending
 
 **AI key**:
 The user's own key for an AI provider, which the app uses for their AI features. A **Member** can share theirs with their **Household**.

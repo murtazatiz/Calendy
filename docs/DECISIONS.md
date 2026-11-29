@@ -30,7 +30,11 @@ The owner's words, unedited:
 - **D-017 · 2026-11-28** · Sign-in is "Sign in with Google" or an emailed sign-in link. There are no passwords.
 - **D-026 · 2026-11-28** · The first users are in India. Calendy is tuned for India first (₹, day-month-year dates, Indian bill formats such as GST invoices) but handles any time zone and currency from the start. Alerts follow the user's local time: an 8 am medicine stays 8 am when they travel.
 - **D-027 · 2026-11-28** · "Calendy" is a working name. The final name is chosen before any public launch, because it is one letter away from Calendly, an established scheduling company.
-- **D-034 · 2026-11-29** · The owner is Calendy's only **Admin**. Only the Admin can invite someone to start a new Household. (Whether every invitation to Calendy goes through the Admin: round 4, Q2.)
+- **D-034 · 2026-11-29** · The owner is Calendy's only **Admin**. Only the Admin can invite someone to start a new Household. `Superseded by D-044` (the Admin stays the only Admin).
+- **D-044 · 2026-11-29** · Only the Admin can invite people onto Calendy. Once someone has an account, any Member can add them to their Household.
+- **D-045 · 2026-11-29** · Each person picks a unique **Username** at sign-up (e.g. @murtaza). Members add people to their Household by Username or email, and the person must accept before they join, so nobody gets Alerts they didn't agree to.
+- **D-052 · 2026-11-29** · Anyone can download all their data: Reminders, Items and Documents. Anyone can delete their account: their Private things, including their Documents, are permanently deleted; things they Shared with a Household, including those Documents, stay with the Household, so the family's AC records survive. Reason: India's DPDP Act, and medicines are health information.
+- **D-053 · 2026-11-29** · The first version's screens are in English. AI reads Documents in any language, such as a Hindi electricity bill.
 
 ### Platform
 
@@ -41,10 +45,14 @@ The owner's words, unedited:
 
 - **D-018 · 2026-11-28** · **Households** are built in from day one, so family members can share. Each Item and Reminder is either **Shared** with the Household or **Private**, and each Reminder can be assigned to a Member, who gets its Alerts. See `docs/adr/0001-households-from-day-one.md`.
 - **D-032 · 2026-11-29** · A Reminder has one **Assignee** plus any number of **Watchers**, who also get its Alerts (e.g. both partners get "AC service due"). Owner's addition: people are picked by their user ID, and anyone who has the app installed on their phone gets the Alert as a phone notification (by email otherwise, per D-016).
-- **D-033 · 2026-11-29 · owner's addition** · An **Inner Circle** setting lets a user add other people who are already on Calendy, so they can be assigned Reminders and get Alerts. (How the Inner Circle relates to Households: round 4, Q1.)
+- **D-033 · 2026-11-29 · owner's addition** · An **Inner Circle** setting lets a user add other people who are already on Calendy, so they can be assigned Reminders and get Alerts. (How the Inner Circle relates to Households: round 4, Q1.) `Superseded by D-043`
+- **D-043 · 2026-11-29 · owner's decision** · There is no separate Inner Circle: it is the same thing as a Household, and the name is **Household**. Each Member can be given a relation (e.g. Father, Sister) or a nickname. (Who sets it and who sees it: round 5, Q4.)
 - **D-035 · 2026-11-29** · One person can belong to several Households (e.g. their own and their parents' in another city). Today shows all of them together, labelled by Household.
-- **D-036 · 2026-11-29** · New Items and Reminders are Shared by default, and any can be made Private. **Private** means visible to its creator and its Assignee. All Members can view and edit Shared things. Only the person who created a Household can remove its Members.
-- **D-037 · 2026-11-29 · owner's addition** · Each tile shows by colour who created it, alongside the status colour from D-029 on the same tile. The owner's idea is to give each colour its own part of the tile. (Layout: round 4, Q6.)
+- **D-036 · 2026-11-29** · New Items and Reminders are Shared by default, and any can be made Private. **Private** means visible to its creator and its Assignee (widened by D-046). All Members can view and edit Shared things. Only the person who created a Household can remove its Members.
+- **D-046 · 2026-11-29** · **Private** means visible only to the people involved: its creator, its Assignee and its Watchers.
+- **D-037 · 2026-11-29 · owner's addition** · Each tile shows by colour who created it, alongside the status colour from D-029 on the same tile. The owner's idea is to give each colour its own part of the tile. (Layout: see D-048.)
+- **D-048 · 2026-11-29** · Proposed tile layout: a thick stripe down the left edge shows the status colour (D-047), and a small coloured circle with initials shows who created it; when the Reminder is for someone else it shows both, e.g. "M → D". A clickable mockup compares this with the owner's half-and-half tile before the final choice (round 5, Q5).
+- **D-049 · 2026-11-29** · Each person picks their own colour in their profile. If two people in someone's view have the same colour, Calendy adjusts one of them on that viewer's screen only.
 - **D-038 · 2026-11-29** · A Member can share their AI key with their Household, so everyone in it gets the AI features and the usage is charged to that key. The key's owner still can't see other people's Private Documents. Anyone can use their own key instead.
 
 ### Reminders
@@ -58,7 +66,16 @@ The owner's words, unedited:
   - **Carries over** to today, showing e.g. "carried over 3 days": to-dos and chores
   - **Stays on its date as Overdue** (e.g. "overdue by 3 days") until Done: bills, renewals, warranty, servicing
   - **Passes** quietly into history once its time has gone by: appointments
-- **D-029 · 2026-11-29 · owner's addition** · Reminders are colour-coded so that something important that's delayed is obvious at a glance. (What counts as important, and the colours: round 4, Q5.)
+- **D-029 · 2026-11-29 · owner's addition** · Reminders are colour-coded so that something important that's delayed is obvious at a glance. (What counts as important, and the colours: see D-047.)
+- **D-047 · 2026-11-29** · Each Reminder has an **Important** flag, on by default for Medicine, Bill, Renewal and Warranty, and switchable for any Reminder. Status colours, always paired with words (e.g. "Overdue 3 days") because colour alone fails colour-blind people:
+
+  | Colour | Meaning |
+  |---|---|
+  | Red | Important and late (an Overdue bill, a Missed medicine) |
+  | Amber | Late but not Important (a to-do carried over 3 days) |
+  | Blue | Due today |
+  | Neutral | Upcoming |
+  | Grey with a tick | Done |
 - **D-030 · 2026-11-29** · A repeating Reminder that carries over does so only until its next occurrence is due. The old one is then recorded as **Missed**, and only the new one shows (e.g. a daily "Water plants" missed on Monday shows once on Tuesday). Overdue Reminders such as unpaid bills always stay visible, even when the next one is due.
 - **D-031 · 2026-11-29** · Medicines never carry over, because taking yesterday's dose today could be dangerous. The Alert goes off at the time. If the dose isn't marked Done within 30 minutes there's a follow-up Alert, and after 2 hours it's recorded as Missed and, if set up, an Alert goes to a chosen person (e.g. the owner, for their father's medicines).
 - **D-040 · 2026-11-29** · Every Reminder has a **Category**, which sets its default Alerts and what happens when it isn't done. Users can add their own Categories. The eight built-in ones:
@@ -105,6 +122,12 @@ The owner's words, unedited:
   - insurance policies → renewal Reminder
 - **D-024 · 2026-11-28** · For links, AI reads pages anyone can open (product pages, event pages, public notices). For pages behind a login, such as an Amazon order, the app asks the user to upload a screenshot or PDF instead.
 - **D-025 · 2026-11-28** · AI keys are stored encrypted on the server, so a key works on every device the user signs in on. A key is never shown again after saving and never written to logs. See `docs/adr/0002-ai-keys-stored-encrypted-on-server.md`.
+- **D-050 · 2026-11-29** · Each Suggestion appears as a card with the Document's photo alongside what the AI found, one line per proposed Item or Reminder. Each line can be unticked or edited; **Approve** saves the ticked lines and **Dismiss** discards the Suggestion. Undecided Suggestions wait in a **To review** list.
+- **D-051 · 2026-11-29** · Documents come in through a camera and upload button available everywhere in the app, on every phone. On Android, Calendy also appears in the phone's share menu (iPhone doesn't allow this for websites; see Facts checked). Later: a personal forwarding email address for bills that arrive by email.
+
+### Technology
+
+- **D-054 · 2026-11-29** · Claude chooses the technology and hosting: well-known, reliable tools, with running costs near zero while Calendy is invite-only. The choice and its reasons go in an ADR, explained in plain language.
 
 ## Facts checked
 
@@ -112,17 +135,11 @@ The owner's words, unedited:
 
 ## Open questions
 
-Round 4 (asked 2026-11-29):
+Round 5 (asked 2026-11-29):
 
-1. Inner Circle vs Household: Household for sharing a home's things, Inner Circle for trusted people who only see the Reminders they're involved in?
-2. Invitations: only the Admin brings new people onto Calendy, and Members add people already on it to their Household or Inner Circle?
-3. Inner Circle connections: added by username or email, the other person accepts, the connection works both ways, and Household Members are included automatically?
-4. Private and Watchers: Private means visible to its creator, Assignee and Watchers?
-5. Important flag and status colours?
-6. Tile layout: a status stripe plus a creator badge, or a half-and-half tile?
-7. Person colours: each person picks one, and clashes are adjusted automatically?
-8. AI review screen: Suggestion cards with per-line toggles, and a "To review" inbox?
-9. Getting Documents in: camera and upload everywhere, the share menu on Android, forwarding by email later?
-10. Data rights: export everything and delete the account; Shared things stay with the Household?
-11. Language: English interface; AI reads bills in Indian languages?
-12. Technology and hosting: Claude chooses, keeping costs near zero while invite-only, and records it in an ADR?
+1. Separate circles of people use separate Households (e.g. "Home" and "Parents"), since a Member sees everything Shared in a Household?
+2. Anyone already on Calendy can create more Households and add people to them?
+3. Assignees, Watchers and the person told about a Missed medicine must be Members of that Reminder's Household?
+4. Relations and nicknames: each person sets their own label for each other Member, seen only by them, and badges use it?
+5. Tile layout: after viewing the mockup, stripe plus badge (D-048) or half-and-half?
+6. Leaving a Household: Shared things stay; the leaver's Private things there are deleted after a warning and a chance to download them?
