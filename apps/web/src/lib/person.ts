@@ -1,0 +1,38 @@
+import "server-only";
+import { isPersonColour, type PersonColourId } from "@calendy/core";
+import { connection } from "next/server";
+import { createClient } from "./supabase/server";
+
+export interface Person {
+  id: string;
+  email: string;
+  profile: { name: string; username: string; colour: PersonColourId } | null;
+}
+
+/**
+ * The signed-in person and their profile, or null when nobody is signed in.
+ * Reads the session cookie, so call it inside a <Suspense> boundary (Cache Components).
+ */
+export async function getCurrentPerson(): Promise<Person | null> {
+  // Who's signed in depends on a real visitor, and checking a session reads the clock,
+  // so this must never run while Next.js prerenders or prefetches (Cache Components).
+  await connection();
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return null;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("name, username, colour")
+    .eq("id", auth.user.id)
+    .maybeSingle();
+
+  return {
+    id: auth.user.id,
+    email: auth.user.email ?? "",
+    profile:
+      profile && isPersonColour(profile.colour)
+        ? { name: profile.name, username: profile.username, colour: profile.colour }
+        : null,
+  };
+}
