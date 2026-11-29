@@ -1,28 +1,45 @@
-# Technology and hosting: Next.js on Vercel, with Supabase
+# Technology and hosting: one TypeScript codebase, Supabase behind it
 
-Calendy is a Next.js (React, TypeScript) website, installable to the phone's home screen, hosted on Vercel's free plan. Supabase provides everything behind it: the Postgres database, sign-in, Document storage, and the clock that sends Alerts. We chose it because Alerts must go out on the minute (an 8 am medicine), and Vercel's free plan only runs scheduled jobs once a day, while Supabase's free plan can run one every minute. Supabase also bundles Google and email-link sign-in, private file storage, and row-level security, which lets the database itself enforce who may see Private and Shared things.
+Calendy is one repository with three parts, all in TypeScript:
+- the **web app**, built with Next.js and hosted on Vercel's free plan
+- the **Android app**, built with React Native and Expo and published on Google Play
+- a **shared package** holding the Reminder rules, which both apps and the server use
+
+**Supabase** (Mumbai region) is the backend for both apps.
+
+We chose this for two reasons. First, the shared rules mean the web app and the Android app can never disagree about whether something is Overdue, and an iPhone app later reuses most of the Android work. Second, Alerts must fire on the minute (an 8 am medicine). Android phones can schedule them locally, and Supabase's free plan can run a job every minute for everything else, while Vercel's free plan only runs scheduled jobs once a day.
 
 ## The pieces
 
-| Job | Tool | Free allowance (checked 2026-11-29) |
+| Job | Tool | Notes (checked 2026-11-29) |
 |---|---|---|
-| Website and installable app | Next.js on Vercel (free plan) | Meant for personal, non-commercial use |
-| Database, sign-in, Documents | Supabase, Mumbai region | 0.5 GB database, 1 GB files, 50,000 monthly users |
-| Sending Alerts on time | Supabase Cron runs every minute and calls an Edge Function | 500,000 calls a month; every minute uses about 43,200 |
-| Phone notifications | Standard Web Push, sent by that Edge Function | Free; no third-party service |
-| Email Alerts and sign-in links | Resend | 100 emails a day, 3,000 a month |
-| AI (Claude, ChatGPT, Gemini) | Vercel AI SDK, one interface for all three, called only from the server with the user's AI key | Paid by the user's AI key (D-007) |
-| AI key protection | AES-256-GCM encryption; the encryption key is a server secret kept outside the database | See ADR 0002 |
+| Web app | Next.js on Vercel (free plan) | The free plan is meant for personal, non-commercial use |
+| Android app | React Native with Expo, on Google Play | The widget (later) may use a small piece of native Android code |
+| Reminder rules | One shared TypeScript package | Statuses, Repeats, Carry over, Missed, which Alerts are due and to whom |
+| Database, sign-in, Documents | Supabase, Mumbai region | Row-level security makes the database itself enforce Shared and Private |
+| Alerts on an Android phone | Scheduled on the phone with Android's exact alarms | Fire on the minute without internet; Google Play needs a permissions declaration |
+| Alerts on a computer, and Alerts that depend on what someone else did | Supabase Cron every minute → Edge Function → Web Push (browsers) and Firebase Cloud Messaging (Android) | Every minute uses about 43,200 of the 500,000 free calls a month |
+| Sign-in link emails, the only email Calendy sends | Resend, as Supabase's mail sender | 100 a day on the free plan |
+| AI (Claude, ChatGPT, Gemini) | Vercel AI SDK on the server; both apps send AI requests through the server, which decrypts the AI key | See ADR 0002 |
+
+## Who delivers which Alert
+
+To avoid duplicates, each Alert has exactly one sender:
+- **Time-based Alerts for someone with the Android app**: the phone schedules them itself. Whenever their Reminders change, the server sends the phone a silent sync message so that its schedule stays current.
+- **Alerts that depend on what happened** (a medicine still not Done after 2 hours, which alerts its creator) and **all Alerts to the web app**: the server sends them.
 
 ## Consequences
 
-- **Free while building and testing.** Before a family relies on Calendy for medicines, move Supabase to the Pro plan (USD 25 a month): the free plan has no backups, and it pauses projects after 7 days of low activity.
-- **Email is the first limit we'll hit.** Emailing every Alert (D-016) at 100 emails a day lasts roughly a dozen active people. After that, either pay for Resend or send email only when a phone notification can't be delivered.
-- **If Calendy ever charges money,** Vercel's free plan no longer fits, and the app moves to Vercel Pro.
-- **iPhone notifications** need iOS 16.4 or later, with Calendy added to the home screen, and permission requested after a tap.
+- **Free while building.** Supabase moves to Pro (USD 25 a month) before anyone relies on Calendy for medicines (D-080).
+- **Google Play needs:** a developer account in the owner's name, a declaration for exact alarms, and a data-safety form that covers health information (medicines).
+- **Computer notifications** need the browser's permission, and arrive while that browser is running.
+- **iPhone users** have the web app only until the iPhone app is built (D-082).
+- **If Calendy ever charges money,** the web app moves to Vercel Pro.
 
 ## Considered options
 
-- **Vercel's own scheduled jobs**: rejected, because on the free plan they run once a day, with up to an hour's drift.
-- **Cloudflare (Workers, D1, R2, Cron Triggers)**: cheaper still, with every-minute scheduling free, but sign-in, privacy rules and push need more assembly. This is the fallback if Supabase's costs become a problem.
-- **One always-on server (e.g. Railway or Fly.io)**: the simplest mental model, but it costs money from day one and needs looking after.
+- **Kotlin for Android**: rejected. It's the most "pure" Android, but every Reminder rule would be written twice and kept in sync, and an iPhone app would start from scratch.
+- **An installable website (PWA)**: rejected by the owner (D-075).
+- **Vercel's own scheduled jobs**: rejected, because on the free plan they run once a day.
+- **Cloudflare (Workers, D1, R2, Cron Triggers)**: the fallback if Supabase's costs become a problem.
+- **One always-on server**: it costs money from day one and needs looking after.

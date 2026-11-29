@@ -1,17 +1,15 @@
 # Calendy
 
-A life-admin web app: people sign in and keep track of what they need to do or remember (medicines, bills, appliance servicing, warranties). AI reads uploaded bills, documents and links and proposes reminders, using each user's own AI key.
+A life-admin app, as a web app and a native Android app: families sign in and keep track of what they need to do or remember (medicines, bills, appliance servicing, warranties) and of the things they own. AI reads uploaded bills, documents and links and proposes reminders, using each user's own AI key.
 
-**Status: requirements phase, no code yet.**
+**Status: requirements complete (2026-11-29), no code yet.** Next: break the PRD into build tasks, then build.
 
 ## Context
 
-- `docs/DECISIONS.md`: the source of truth for what we're building. Read it at the start of every session, before planning or writing code. It holds every decision made so far and the questions still open.
+- `docs/DECISIONS.md`: the source of truth for what we're building. Read it at the start of every session, before planning or writing code. It holds every decision made so far, the facts checked, and any open questions.
+- `docs/PRD.md`: the product requirements, written from the decisions log. Read it before planning any build work.
 - `GLOSSARY.md`: the agreed name for each concept. Use these names in code, UI text and conversation.
-- `docs/adr/`: the reasoning behind hard-to-reverse decisions. Read the relevant one before changing anything it covers.
-- `docs/PRD.md`: the product requirements, written from the decisions log once the requirements interview is done.
-
-The last three are created as their content is agreed.
+- `docs/adr/`: the reasoning behind hard-to-reverse decisions, including the technology choice (0003). Read the relevant one before changing anything it covers.
 
 ## Working rules
 

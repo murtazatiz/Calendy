@@ -28,10 +28,12 @@ The owner's words, unedited:
 - **D-002 · 2026-11-28 · brief** · Users sign in to their own account.
 - **D-008 · 2026-11-28** · Invite-only at first, but built to public-product quality (security, privacy, reliability) so it can open to the public later without a rebuild.
 - **D-017 · 2026-11-28** · Sign-in is "Sign in with Google" or an emailed sign-in link. There are no passwords.
+- **D-085 · 2026-11-29** · Sign-in link emails are the one exception to "no emails" (D-074). Calendy sends no other email.
 - **D-026 · 2026-11-28** · The first users are in India. Calendy is tuned for India first (₹, day-month-year dates, Indian bill formats such as GST invoices) but handles any time zone and currency from the start. Alerts follow the user's local time: an 8 am medicine stays 8 am when they travel.
 - **D-027 · 2026-11-28** · "Calendy" is a working name. The final name is chosen before any public launch, because it is one letter away from Calendly, an established scheduling company.
 - **D-034 · 2026-11-29** · The owner is Calendy's only **Admin**. Only the Admin can invite someone to start a new Household. `Superseded by D-044` (the Admin stays the only Admin).
 - **D-044 · 2026-11-29** · Only the Admin can invite people onto Calendy. Once someone has an account, any Member can add them to their Household.
+- **D-083 · 2026-11-29** · An invite to Calendy is a link the Admin shares however they like (e.g. WhatsApp). Each link works once and expires after 7 days.
 - **D-045 · 2026-11-29** · Each person picks a unique **Username** at sign-up (e.g. @murtaza). Members add people to their Household by Username or email, and the person must accept before they join, so nobody gets Alerts they didn't agree to.
 - **D-052 · 2026-11-29** · Anyone can download all their data: Reminders, Items and Documents. Anyone can delete their account: their Private things, including their Documents, are permanently deleted; things they Shared with a Household, including those Documents, stay with the Household, so the family's AC records survive. Reason: India's DPDP Act, and medicines are health information.
 - **D-053 · 2026-11-29** · The first version's screens are in English. AI reads Documents in any language, such as a Hindi electricity bill.
@@ -40,10 +42,13 @@ The owner's words, unedited:
 
 - **D-009 · 2026-11-28** · Calendy is a website. No native phone apps for now. (Installability: see D-016.) `Superseded by D-075`
 - **D-016 · 2026-11-28** · The website can be installed to the phone's home screen, so Alerts arrive as phone notifications even when it's closed. Every Alert also goes by email as a backup. WhatsApp and SMS come later (they cost per message and need business registration). `Superseded by D-074 and D-075`
-- **D-075 · 2026-11-29 · owner's decision** · Calendy is two apps: a **web app** and a **native Android app** published on the Google Play Store. It is not an installable website (no PWA). (How the Android app is built, and what iPhone users get: round 8.)
-- **D-074 · 2026-11-29 · owner's decision** · Alerts are never emailed. They arrive only as notifications: on the phone through the Android app, and on a computer through the web app in the browser. (Whether sign-in links are still emailed: round 8, Q5.)
+- **D-075 · 2026-11-29 · owner's decision** · Calendy is two apps: a **web app** and a **native Android app** published on the Google Play Store. It is not an installable website (no PWA). (See D-081 and D-082.)
+- **D-074 · 2026-11-29 · owner's decision** · Alerts are never emailed. They arrive only as notifications: on the phone through the Android app, and on a computer through the web app in the browser. (Sign-in links: see D-085.)
 - **D-076 · 2026-11-29 · owner's decision** · Android home-screen widgets come after the main build is complete.
 - **D-077 · 2026-11-29 · owner's decision** · The web app must look distinctive and hand-crafted, not like generic AI-generated design. The owner will provide reference screenshots for the homepage and the sign-in screens.
+- **D-081 · 2026-11-29** · The Android app is built with React Native and Expo: real native screens, in the same language as the web app, sharing the Reminder rules so the two apps can never disagree. The widget (D-076) may use a small piece of native Android code. Alerts are scheduled on the phone itself, so they fire on the minute even without internet.
+- **D-082 · 2026-11-29** · For now, iPhone users use the web app in their browser and get notifications only on a computer. An iPhone app comes later and reuses most of the Android app.
+- **D-084 · 2026-11-29** · A public homepage, shown before sign-in, presents Calendy, offers Sign in, and tells anyone without an invite that Calendy is invite-only for now. Its look comes from the owner's reference screenshots (D-077).
 
 ### Households and people
 
@@ -150,7 +155,7 @@ The owner's words, unedited:
 ### Technology
 
 - **D-054 · 2026-11-29** · Claude chooses the technology and hosting: well-known, reliable tools, with running costs near zero while Calendy is invite-only. The choice and its reasons go in an ADR, explained in plain language.
-- **D-073 · 2026-11-29** · Calendy is built with Next.js (React, TypeScript), hosted on Vercel's free plan. Supabase (Mumbai region) provides the database, sign-in, Document storage, and an every-minute job that sends Alerts. Phone notifications use standard Web Push, email uses Resend, and the Vercel AI SDK connects to Claude, ChatGPT and Gemini. See `docs/adr/0003-technology-and-hosting.md`. Partly superseded by D-074 and D-075: the ADR is rewritten once round 8 settles how the Android app is built.
+- **D-073 · 2026-11-29** · Calendy is built with Next.js (React, TypeScript), hosted on Vercel's free plan. Supabase (Mumbai region) provides the database, sign-in, Document storage, and an every-minute job that sends Alerts. Phone notifications use standard Web Push, email uses Resend, and the Vercel AI SDK connects to Claude, ChatGPT and Gemini. See `docs/adr/0003-technology-and-hosting.md`. Updated by D-074, D-075 and D-081: ADR 0003 was rewritten on 2026-11-29 for the native Android app.
 - **D-078 · 2026-11-29** · Automatic tests check five areas: the Reminder rules; who can see what (enforced by the database); the Alert sender (right person, right minute, exactly once); AI Suggestions (using saved sample AI answers); and a few complete journeys, in the browser and in the Android app.
 - **D-079 · 2026-11-29** · The PRD is saved as `docs/PRD.md` (the copy every session reads) and published as a GitHub issue in the Calendy repository, labelled `ready-for-agent`.
 - **D-080 · 2026-11-29** · Supabase's free plan is used while building. Before anyone relies on Calendy for medicines, it moves to the Pro plan (USD 25 a month) for backups and to avoid pausing.
@@ -170,10 +175,4 @@ The owner's words, unedited:
 
 ## Open questions
 
-Round 8 (asked 2026-11-29), after the owner chose a native Android app and no emails:
-
-1. How the Android app is built: React Native with Expo (shares code with the web app), or Kotlin (Google's own language)?
-2. iPhone users: the web app only for now, without phone notifications, with an iPhone app later?
-3. Invites: a link the Admin shares however they like (e.g. WhatsApp), single-use and expiring after 7 days?
-4. Homepage: a public page before sign-in that presents Calendy and says it's invite-only?
-5. Sign-in links: keep emailing them as the one exception to "no emails", or sign in with Google only?
+None. The requirements interview finished on 2026-11-29 after eight rounds, and the PRD is in `docs/PRD.md`. Still to come from the owner: reference screenshots for the homepage and sign-in screens (D-077).
