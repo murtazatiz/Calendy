@@ -87,7 +87,7 @@ The unique name each person picks at sign-up (e.g. @murtaza), used to add them t
 _Avoid_: User ID, handle
 
 **Household**:
-A group of people, such as a family at home, who share **Items** and **Reminders**. Each person belongs to one Household.
+A group of people, such as a family at home, who share **Items** and **Reminders**. Each person can create one Household and be a **Member** of several.
 _Avoid_: Inner Circle, family, group, team, space
 
 **Member**:
