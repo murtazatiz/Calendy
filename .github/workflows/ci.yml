@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, Android bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Android app bundles
+        run: pnpm --filter @calendy/mobile bundle:android
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: http://10.0.2.2:54321
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+
+  database-and-journeys:
+    name: Database tests and web journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase
+        run: pnpm db:start
+      - name: Database tests (who can see what)
+        run: pnpm test:db
+      - name: Generated database types are up to date
+        run: |
+          pnpm db:types
+          git diff --exit-code packages/core/src/database.types.ts
+      - run: pnpm env:local
+      - run: pnpm --filter @calendy/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @calendy/web build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      - name: Web journeys (laptop and phone sizes)
+        run: pnpm test:e2e
+        env:
+          NEXT_TELEMETRY_DISABLED: 1

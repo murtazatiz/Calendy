@@ -1,7 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cleanName, normaliseUsername, PERSON_COLOURS, usernameProblem } from "./people";
+import {
+  cleanName,
+  normaliseUsername,
+  PERSON_COLOURS,
+  usernameCheck,
+  usernameHint,
+  usernameProblem,
+} from "./people";
 
 describe("Usernames", () => {
   it("accepts simple names", () => {
@@ -20,6 +27,26 @@ describe("Usernames", () => {
   it("tidies what people type the way the database stores it", () => {
     expect(normaliseUsername("  @Asha_K ")).toBe("asha_k");
     expect(usernameProblem("@Asha")).toBeNull();
+  });
+});
+
+describe("checking a Username as it's typed", () => {
+  it("judges the format straight away, before asking the database", () => {
+    expect(usernameCheck("", null)).toEqual({ kind: "empty" });
+    expect(usernameCheck("9x", null)).toEqual({ kind: "problem", message: "Use at least 3 characters." });
+    expect(usernameCheck("asha", null)).toEqual({ kind: "checking" });
+  });
+
+  it("only trusts an answer about exactly what's typed now", () => {
+    expect(usernameCheck("asha_k", { candidate: "asha", free: true })).toEqual({ kind: "checking" });
+    expect(usernameCheck("@Asha", { candidate: "asha", free: true })).toEqual({ kind: "free", username: "asha" });
+    expect(usernameCheck("asha", { candidate: "asha", free: false })).toEqual({ kind: "taken" });
+    expect(usernameCheck("asha", { candidate: "asha", free: null }).kind).toBe("problem");
+  });
+
+  it("words the hint under the field", () => {
+    expect(usernameHint({ kind: "free", username: "asha" })).toEqual({ text: "@asha is free.", tone: "ok" });
+    expect(usernameHint({ kind: "taken" })).toEqual({ text: "That Username is taken. Try another.", tone: "error" });
   });
 });
 

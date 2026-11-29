@@ -2,11 +2,18 @@
 
 A life-admin app, as a web app and a native Android app: families sign in and keep track of what they need to do or remember (medicines, bills, appliance servicing, warranties) and of the things they own. AI reads uploaded bills, documents and links and proposes reminders, using each user's own AI key.
 
-**Status: requirements complete (2026-11-29), no code yet.** Next: build.
+**Status: building.** #2 (the skeleton: sign in, pick a Username and colour, empty Today, on web and Android) is done; next is #3 (go live), which needs the owner, then #4 onwards.
 
 ## Build tasks
 
-The work is split into 29 GitHub issues in `murtazatiz/Calendy`, #2 to #30, each a thin end-to-end slice of the PRD (#1). Each issue lists the issues it waits for. Start with #2. `ready-for-agent` issues can be built without the owner; `ready-for-human` ones (#3, #29, #30) need the owner's accounts, screenshots or approval.
+The work is split into 29 GitHub issues in `murtazatiz/Calendy`, #2 to #30, each a thin end-to-end slice of the PRD (#1). Each issue lists the issues it waits for; pick up the lowest-numbered one whose blockers are closed. `ready-for-agent` issues can be built without the owner; `ready-for-human` ones (#3, #29, #30) need the owner's accounts, screenshots or approval.
+
+## Code
+
+- `apps/web` is Next.js 16 and `apps/mobile` is Expo SDK 58. Both changed a lot from older versions: read each app's `AGENTS.md` before writing code there, and use the docs it points to rather than memory.
+- `packages/core` holds what both apps share, chiefly the Reminder rules. Put logic there, test it there, and keep the apps thin.
+- `README.md` has the commands. Before calling work done, run `pnpm check`, plus `pnpm test:db` and `pnpm test:e2e` when the database or the web app changed.
+- Local Supabase runs in Docker. In a cloud session where Docker isn't running, start it with `dockerd` in the background first.
 
 ## Context
 

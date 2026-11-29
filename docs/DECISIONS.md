@@ -29,6 +29,7 @@ The owner's words, unedited:
 - **D-008 · 2026-11-28** · Invite-only at first, but built to public-product quality (security, privacy, reliability) so it can open to the public later without a rebuild.
 - **D-017 · 2026-11-28** · Sign-in is "Sign in with Google" or an emailed sign-in link. There are no passwords.
 - **D-085 · 2026-11-29** · Sign-in link emails are the one exception to "no emails" (D-074). Calendy sends no other email.
+- **D-087 · 2026-11-29 · Claude's choice while building #2** · The sign-in email carries both a 6-digit code and a "Sign in to Calendy" button. The code works in either app, even when the email was opened on another device. The button signs in to the web app in the browser where it's tapped. The Android app signs in with the code. Codes and buttons work once and expire after 15 minutes. (The owner can change any of this.)
 - **D-026 · 2026-11-28** · The first users are in India. Calendy is tuned for India first (₹, day-month-year dates, Indian bill formats such as GST invoices) but handles any time zone and currency from the start. Alerts follow the user's local time: an 8 am medicine stays 8 am when they travel.
 - **D-027 · 2026-11-28** · "Calendy" is a working name. The final name is chosen before any public launch, because it is one letter away from Calendly, an established scheduling company.
 - **D-034 · 2026-11-29** · The owner is Calendy's only **Admin**. Only the Admin can invite someone to start a new Household. `Superseded by D-044` (the Admin stays the only Admin).
@@ -176,4 +177,7 @@ The owner's words, unedited:
 
 ## Open questions
 
-None. The requirements interview finished on 2026-11-29 after eight rounds, and the PRD is in `docs/PRD.md`. Still to come from the owner: reference screenshots for the homepage and sign-in screens (D-077).
+The requirements interview finished on 2026-11-29 after eight rounds, and the PRD is in `docs/PRD.md`. Still open:
+
+1. Reference screenshots for the homepage and sign-in screens (D-077), from the owner, for #29.
+2. The Android app ID, needed in #3: the permanent identifier Google Play uses (e.g. `app.calendy`). It can never change after the first release, so pick one that survives a rename (D-027).

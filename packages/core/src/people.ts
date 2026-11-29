@@ -53,3 +53,47 @@ export function cleanName(input: string): string | null {
   const name = input.trim().replace(/\s+/g, " ");
   return name.length >= 1 && name.length <= 60 ? name : null;
 }
+
+/** Where a Username stands while someone types it. */
+export type UsernameCheck =
+  | { kind: "empty" }
+  | { kind: "problem"; message: string }
+  | { kind: "checking" }
+  | { kind: "free"; username: string }
+  | { kind: "taken" };
+
+/** The answer from the database for one candidate; `free: null` means the check failed. */
+export interface UsernameLookup {
+  candidate: string;
+  free: boolean | null;
+}
+
+/**
+ * Combines what was typed with the latest database answer. The format is judged straight away;
+ * an answer only counts if it's for exactly what's typed now.
+ */
+export function usernameCheck(input: string, lookup: UsernameLookup | null): UsernameCheck {
+  const candidate = normaliseUsername(input);
+  if (!candidate) return { kind: "empty" };
+  const problem = usernameProblem(candidate);
+  if (problem) return { kind: "problem", message: problem };
+  if (lookup?.candidate !== candidate) return { kind: "checking" };
+  if (lookup.free === null) return { kind: "problem", message: "Couldn’t check right now. Try again." };
+  return lookup.free ? { kind: "free", username: candidate } : { kind: "taken" };
+}
+
+/** The line shown under the Username field. */
+export function usernameHint(check: UsernameCheck): { text: string; tone: "muted" | "ok" | "error" } {
+  switch (check.kind) {
+    case "empty":
+      return { text: "Family members find you by this. Letters, numbers and _ only.", tone: "muted" };
+    case "problem":
+      return { text: check.message, tone: "error" };
+    case "checking":
+      return { text: "Checking…", tone: "muted" };
+    case "free":
+      return { text: `@${check.username} is free.`, tone: "ok" };
+    case "taken":
+      return { text: "That Username is taken. Try another.", tone: "error" };
+  }
+}

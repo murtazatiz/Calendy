@@ -19,12 +19,18 @@ const MONTHS = [
 
 /** The calendar date it is at `now` for someone in `timeZone` (an IANA name such as "Asia/Kolkata"). */
 export function localDateIn(now: Date, timeZone: string): LocalDate {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+    }).formatToParts(now);
+  } catch {
+    // A device without time-zone data: fall back to the device's own clock and zone.
+    return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate(), weekday: now.getDay() };
+  }
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((p) => p.type === type)?.value);
   const year = part("year");

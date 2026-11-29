@@ -6,18 +6,14 @@ import {
   PERSON_COLOURS,
   type PersonColourId,
   USERNAME_MAX,
+  usernameCheck,
+  usernameHint,
+  type UsernameLookup,
   usernameProblem,
 } from "@calendy/core";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-
-type UsernameState =
-  | { kind: "empty" }
-  | { kind: "problem"; message: string }
-  | { kind: "checking" }
-  | { kind: "free" }
-  | { kind: "taken" };
 
 const field =
   "w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none";
@@ -27,12 +23,12 @@ export function WelcomeForm({ personId }: { personId: string }) {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [colour, setColour] = useState<PersonColourId>("teal");
-  const [lookup, setLookup] = useState<{ candidate: string; free: boolean | null } | null>(null);
+  const [lookup, setLookup] = useState<UsernameLookup | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Check the Username as the person types: its format straight away, then (after a short
-  // pause) whether it's free. Only the lookup result is stored; the rest is worked out here.
+  // pause) whether it's free. Only the database answer is stored; usernameCheck does the rest.
   const candidate = normaliseUsername(username);
   const problem = candidate ? usernameProblem(candidate) : null;
   useEffect(() => {
@@ -48,17 +44,8 @@ export function WelcomeForm({ personId }: { personId: string }) {
     };
   }, [candidate, problem]);
 
-  const check: UsernameState = !candidate
-    ? { kind: "empty" }
-    : problem
-      ? { kind: "problem", message: problem }
-      : lookup?.candidate !== candidate
-        ? { kind: "checking" }
-        : lookup.free === null
-          ? { kind: "problem", message: "Couldn’t check right now. Try again." }
-          : lookup.free
-            ? { kind: "free" }
-            : { kind: "taken" };
+  const check = usernameCheck(username, lookup);
+  const hint = usernameHint(check);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -90,13 +77,7 @@ export function WelcomeForm({ personId }: { personId: string }) {
     router.refresh();
   }
 
-  const usernameHint = {
-    empty: { text: "Family members find you by this. Letters, numbers and _ only.", tone: "text-muted" },
-    problem: { text: check.kind === "problem" ? check.message : "", tone: "text-danger" },
-    checking: { text: "Checking…", tone: "text-muted" },
-    free: { text: `@${normaliseUsername(username)} is free.`, tone: "text-ink" },
-    taken: { text: "That Username is taken. Try another.", tone: "text-danger" },
-  }[check.kind];
+  const hintTone = { muted: "text-muted", ok: "text-ink", error: "text-danger" }[hint.tone];
 
   return (
     <form onSubmit={save} className="flex flex-col gap-7" noValidate>
@@ -139,8 +120,8 @@ export function WelcomeForm({ personId }: { personId: string }) {
             aria-describedby="username-hint"
           />
         </div>
-        <p id="username-hint" aria-live="polite" className={`text-sm ${usernameHint.tone}`}>
-          {usernameHint.text}
+        <p id="username-hint" aria-live="polite" className={`text-sm ${hintTone}`}>
+          {hint.text}
         </p>
       </div>
 
