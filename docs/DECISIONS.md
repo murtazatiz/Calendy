@@ -38,8 +38,12 @@ The owner's words, unedited:
 
 ### Platform
 
-- **D-009 · 2026-11-28** · Calendy is a website. No native phone apps for now. (Installability: see D-016.)
-- **D-016 · 2026-11-28** · The website can be installed to the phone's home screen, so Alerts arrive as phone notifications even when it's closed. Every Alert also goes by email as a backup. WhatsApp and SMS come later (they cost per message and need business registration).
+- **D-009 · 2026-11-28** · Calendy is a website. No native phone apps for now. (Installability: see D-016.) `Superseded by D-075`
+- **D-016 · 2026-11-28** · The website can be installed to the phone's home screen, so Alerts arrive as phone notifications even when it's closed. Every Alert also goes by email as a backup. WhatsApp and SMS come later (they cost per message and need business registration). `Superseded by D-074 and D-075`
+- **D-075 · 2026-11-29 · owner's decision** · Calendy is two apps: a **web app** and a **native Android app** published on the Google Play Store. It is not an installable website (no PWA). (How the Android app is built, and what iPhone users get: round 8.)
+- **D-074 · 2026-11-29 · owner's decision** · Alerts are never emailed. They arrive only as notifications: on the phone through the Android app, and on a computer through the web app in the browser. (Whether sign-in links are still emailed: round 8, Q5.)
+- **D-076 · 2026-11-29 · owner's decision** · Android home-screen widgets come after the main build is complete.
+- **D-077 · 2026-11-29 · owner's decision** · The web app must look distinctive and hand-crafted, not like generic AI-generated design. The owner will provide reference screenshots for the homepage and the sign-in screens.
 
 ### Households and people
 
@@ -141,12 +145,15 @@ The owner's words, unedited:
 - **D-024 · 2026-11-28** · For links, AI reads pages anyone can open (product pages, event pages, public notices). For pages behind a login, such as an Amazon order, the app asks the user to upload a screenshot or PDF instead.
 - **D-025 · 2026-11-28** · AI keys are stored encrypted on the server, so a key works on every device the user signs in on. A key is never shown again after saving and never written to logs. See `docs/adr/0002-ai-keys-stored-encrypted-on-server.md`.
 - **D-050 · 2026-11-29** · Each Suggestion appears as a card with the Document's photo alongside what the AI found, one line per proposed Item or Reminder. Each line can be unticked or edited; **Approve** saves the ticked lines and **Dismiss** discards the Suggestion. Undecided Suggestions wait in a **To review** list.
-- **D-051 · 2026-11-29** · Documents come in through a camera and upload button available everywhere in the app, on every phone. On Android, Calendy also appears in the phone's share menu (iPhone doesn't allow this for websites; see Facts checked). Later: a personal forwarding email address for bills that arrive by email.
+- **D-051 · 2026-11-29** · Documents come in through a camera and upload button available everywhere in the app, on every phone. On Android, Calendy also appears in the phone's share menu (iPhone doesn't allow this for websites; see Facts checked). With the native Android app (D-075), this is the app's own share option. Later: a personal forwarding email address for bills that arrive by email.
 
 ### Technology
 
 - **D-054 · 2026-11-29** · Claude chooses the technology and hosting: well-known, reliable tools, with running costs near zero while Calendy is invite-only. The choice and its reasons go in an ADR, explained in plain language.
-- **D-073 · 2026-11-29** · Calendy is built with Next.js (React, TypeScript), hosted on Vercel's free plan. Supabase (Mumbai region) provides the database, sign-in, Document storage, and an every-minute job that sends Alerts. Phone notifications use standard Web Push, email uses Resend, and the Vercel AI SDK connects to Claude, ChatGPT and Gemini. See `docs/adr/0003-technology-and-hosting.md`.
+- **D-073 · 2026-11-29** · Calendy is built with Next.js (React, TypeScript), hosted on Vercel's free plan. Supabase (Mumbai region) provides the database, sign-in, Document storage, and an every-minute job that sends Alerts. Phone notifications use standard Web Push, email uses Resend, and the Vercel AI SDK connects to Claude, ChatGPT and Gemini. See `docs/adr/0003-technology-and-hosting.md`. Partly superseded by D-074 and D-075: the ADR is rewritten once round 8 settles how the Android app is built.
+- **D-078 · 2026-11-29** · Automatic tests check five areas: the Reminder rules; who can see what (enforced by the database); the Alert sender (right person, right minute, exactly once); AI Suggestions (using saved sample AI answers); and a few complete journeys, in the browser and in the Android app.
+- **D-079 · 2026-11-29** · The PRD is saved as `docs/PRD.md` (the copy every session reads) and published as a GitHub issue in the Calendy repository, labelled `ready-for-agent`.
+- **D-080 · 2026-11-29** · Supabase's free plan is used while building. Before anyone relies on Calendy for medicines, it moves to the Pro plan (USD 25 a month) for backups and to avoid pausing.
 
 ## Facts checked
 
@@ -158,11 +165,15 @@ The owner's words, unedited:
 - **2026-11-29** · Resend's free plan sends 100 emails a day and 3,000 a month. Source: [Resend sending limits](https://resend.com/docs/knowledge-base/resend-sending-limits).
 - **2026-11-29** · iPhone phone notifications from a website need iOS 16.4 or later, the site added to the home screen, and permission asked for after a tap. Sources: [Apple: web push in web apps](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers.md), [WebKit announcement](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados).
 
+- **2026-11-29** · Android lets calendar and reminder apps fire notifications on the exact minute (the `USE_EXACT_ALARM` permission), but Google Play asks for a permissions declaration when publishing. Sources: [Android 14 exact alarms](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms), [Play policy handout](https://services.google.cn/fh/files/misc/play_policy_handout_202208.pdf).
+- **2026-11-29** · Android home-screen widgets can be built inside a React Native (Expo) app, either with the react-native-android-widget library or with a small piece of native Android code (Jetpack Glance); Expo's own widget library supports Android only in early form. Sources: [Expo widgets blog](https://expo.dev/blog/home-screen-widgets-and-live-activities-in-expo), [Expo widgets docs](https://docs.expo.dev/versions/latest/sdk/widgets.md), [Android widgets with Expo and Glance](https://reactnativerelay.com/article/react-native-android-widgets-expo-glance-2026).
+
 ## Open questions
 
-The requirements interview finished on 2026-11-29 after seven rounds. Before the PRD (asked 2026-11-29):
+Round 8 (asked 2026-11-29), after the owner chose a native Android app and no emails:
 
-1. Testing: do the five areas automatic tests will check match what the owner expects?
-2. Where to publish the PRD: `docs/PRD.md` plus a GitHub issue in the Calendy repository?
-3. Email backup (D-016): email only when a phone notification can't be delivered, because emailing every Alert hits Resend's free limit at about a dozen people?
-4. Plan for Supabase Pro (USD 25 a month) before the family relies on Calendy for medicines?
+1. How the Android app is built: React Native with Expo (shares code with the web app), or Kotlin (Google's own language)?
+2. iPhone users: the web app only for now, without phone notifications, with an iPhone app later?
+3. Invites: a link the Admin shares however they like (e.g. WhatsApp), single-use and expiring after 7 days?
+4. Homepage: a public page before sign-in that presents Calendy and says it's invite-only?
+5. Sign-in links: keep emailing them as the one exception to "no emails", or sign in with Google only?
