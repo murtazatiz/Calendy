@@ -53,6 +53,8 @@ The owner's words, unedited:
 - **D-055 · 2026-11-29 · owner's decision** · Each person belongs to only one Household (owner's words: "only one household can exist"; that this means one per person, not one for the whole of Calendy, is being confirmed in round 6, Q1). Everything anyone in it creates is visible to every Member unless the creator makes it Private. The owner turned down using separate Households for separate groups of people. `Superseded by D-062` (the visibility rule still applies).
 - **D-062 · 2026-11-29 · owner's decision** · Each person can **create** one Household, and can be a **Member** of several: their own plus other people's (e.g. you create "Home" and are also a Member of "Parents", which your father created). Within each Household, everything anyone creates is visible to every Member unless it's Private.
 - **D-059 · 2026-11-29** · Anyone on Calendy can create a Household (one each, D-062) and add people to it. The Admin's control is over who joins Calendy at all.
+- **D-066 · 2026-11-29** · Joining a Household moves nothing: the person keeps their own Household and everything in it. Any Item or Reminder can be moved ("Move to…") to another Household its creator belongs to. (Replaces the round 6 Q2 answer, which assumed people could only be in one Household.)
+- **D-071 · 2026-11-29** · At first sign-in, a new person either creates their Household or accepts an invite to someone else's. No empty Household is created automatically.
 - **D-061 · 2026-11-29** · When someone leaves a Household, the Shared things they created stay with it. Their Private things in it are deleted, after a warning and a chance to download them.
 - **D-036 · 2026-11-29** · New Items and Reminders are Shared by default, and any can be made Private. **Private** means visible to its creator and its Assignee (see D-057). All Members can view and edit Shared things. Only the person who created a Household can remove its Members.
 - **D-046 · 2026-11-29** · **Private** means visible only to the people involved: its creator, its Assignee and its Watchers. `Superseded by D-057` (Watchers were dropped in D-056).
@@ -108,7 +110,12 @@ The owner's words, unedited:
 - **D-019 · 2026-11-28** · The first version has four views: **Today** (what's due now, plus anything overdue), **Calendar** (month and week grids), **List** (everything upcoming, filterable by category) and **My Stuff** (Items with their warranty status and bills).
 - **D-063 · 2026-11-29** · Today shows everyone's Reminders, with a one-tap **Just mine** filter (only what the person created or is assigned). The app remembers the choice.
 - **D-064 · 2026-11-29** · Today and List use the grouped tiles (D-060). Calendar shows each Reminder as a compact chip: a stripe in the creator's colour and a dot in its status colour. My Stuff has its own layout for Items. Mockup of all four views: https://claude.ai/artifact/36URDjkGXJMh78TFDzWPVs
-- **D-065 · 2026-11-29 · owner's addition** · Every view can be filtered by Household. **All** shows everything from every Household the person belongs to; picking one Household shows only that Household's things. The owner's example: Calendar on All marks everything, and choosing Household 1 shows only Household 1's items. (Details: round 7.)
+- **D-065 · 2026-11-29 · owner's addition** · Every view can be filtered by Household. **All** shows everything from every Household the person belongs to; picking one Household shows only that Household's things. The owner's example: Calendar on All marks everything, and choosing Household 1 shows only Household 1's items. (Details: see D-067.)
+- **D-067 · 2026-11-29** · The Household filter sits at the top of every view: **All**, one button per Household the person belongs to, and **Just mine**. It stays the same when switching views and is remembered for next time.
+- **D-068 · 2026-11-29** · On All, each tile names its Household in words (e.g. "Parents · Medicine"), never as a colour, because colour already means status and who added it. The label disappears when a single Household is picked.
+- **D-069 · 2026-11-29** · On the Calendar, Medicine Reminders appear as one marker per day with a count, which turns red on a day a dose was Missed, instead of a chip per dose. The List leaves Medicine Reminders out; they appear in Today and on the Calendar.
+- **D-070 · 2026-11-29** · New Items and Reminders go into the Household picked in the filter; on All, the one used last. It can be changed while adding, including in a Suggestion.
+- **D-072 · 2026-11-29** · Weeks start on Monday (changeable in settings). Today includes a "Coming up · next 7 days" group. The List ends with what was done in the last 7 days.
 
 ### Items and documents
 
@@ -146,12 +153,4 @@ The owner's words, unedited:
 
 ## Open questions
 
-Round 7 (asked 2026-11-29):
-
-1. Round 6 Q2 revisited: the owner said yes to "your things move with you when you join a Household", but since D-062 joining no longer means leaving. Proposal: nothing moves automatically; any Item or Reminder can be moved to another Household its creator belongs to.
-2. The Household filter: All, one button per Household, and Just mine, at the top of every view, kept when switching views and remembered?
-3. On All, the Household is shown as words on each tile (e.g. "Parents · Medicine"), not as a third colour?
-4. Daily medicines on the Calendar are one marker per day with a count (red on a day a dose was missed), and List leaves them out?
-5. New things go into the Household picked in the filter (on All: the last one used), changeable when creating, including in AI Suggestions?
-6. A new person's first sign-in: create their Household or accept an invite, with no empty Household made automatically?
-7. Smaller details from the mockup: weeks start on Monday (changeable), Today includes a "Coming up · next 7 days" group, and List shows what was done in the last 7 days?
+None. The requirements interview finished on 2026-11-29 after seven rounds. Next: the technology choice (D-054) and the PRD (`docs/PRD.md`).
