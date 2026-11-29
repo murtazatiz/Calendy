@@ -7,12 +7,20 @@ A life-admin app for keeping track of what people need to do or remember, and of
 ### Reminders
 
 **Reminder**:
-Anything the user needs to do or remember, such as taking a medicine, paying a bill, a chore, an appointment or a plain to-do. It may have a date and time, a **Repeat** and **Alerts**.
+Anything the user needs to do or remember, such as taking a medicine, paying a bill, a chore, an appointment or a plain to-do. It may have a date and time, a **Repeat** and **Alerts**, and always has a **Category**.
 _Avoid_: Task, to-do, chore, event
 
+**Category**:
+The kind of **Reminder** (e.g. Bill, Medicine, Chore). It sets the Reminder's default **Alerts** and whether, when not done, it will **Carry over**, become **Overdue** or be **Passed**.
+_Avoid_: Type, tag, label
+
 **Alert**:
-A notification that tells the user about a **Reminder** at a set moment.
+A notification that tells someone about a **Reminder** at a set moment.
 _Avoid_: Ping, nudge
+
+**Morning summary**:
+The single **Alert** each morning that lists the day's **Reminders**.
+_Avoid_: Digest, briefing
 
 **Repeat**:
 The rule that makes a **Reminder** come back. Every Repeat is either a **Fixed repeat** or a **Rolling repeat**.
@@ -24,6 +32,8 @@ A **Repeat** whose next date comes from the calendar, whenever the last one was 
 **Rolling repeat**:
 A **Repeat** whose next date is counted from when the **Reminder** was last done (e.g. 6 months after the last AC service).
 
+### What happens to a Reminder
+
 **Done**:
 What the user marks a **Reminder** when they've done it. It is recorded in the Reminder's history.
 _Avoid_: Complete, finished, checked off
@@ -34,15 +44,35 @@ Putting off a **Reminder**'s **Alert** for a short while (e.g. 15 minutes), with
 **Skip**:
 Choosing not to do one occurrence of a **Reminder**. It is recorded in the history, and a **Repeat** moves on to the next one.
 
-**Overdue**:
-The state of a **Reminder** whose date has passed without being marked **Done** or **Skipped**, and that stays on its original date.
-_Avoid_: Late, missed
-
 **Carry over**:
 Moving a **Reminder** that wasn't **Done** to the next day automatically, every day, until it is.
 _Avoid_: Roll over (too close to **Rolling repeat**), postpone
 
-### Households
+**Overdue**:
+The state of a **Reminder** whose date has passed without being marked **Done** or **Skipped**, and that stays on its original date until it is.
+_Avoid_: Late
+
+**Missed**:
+An occurrence of a **Reminder** that was never **Done** and has been closed off: a medicine dose not marked Done within 2 hours, or a repeating to-do replaced by its next occurrence. It is recorded in the history.
+_Avoid_: Failed, lost
+
+**Passed**:
+What happens to a **Reminder** such as an appointment once its time has gone by: it moves into history without becoming **Overdue**.
+_Avoid_: Expired, lapsed (those describe warranties and policies)
+
+### Medicines
+
+**Course**:
+The period a medicine is taken for (e.g. 10 days). Its **Reminder** ends when the Course does.
+
+**Stock**:
+How many doses of a medicine are left, counted down each time a dose is marked **Done**.
+
+### People and Households
+
+**Admin**:
+The person who runs Calendy and decides who can start a **Household**.
+_Avoid_: Owner, superuser
 
 **Household**:
 A group of people, usually a family, who share **Items** and **Reminders**.
@@ -56,17 +86,21 @@ _Avoid_: User (when meaning someone in a Household)
 Visible to every **Member** of the **Household**.
 
 **Private**:
-Visible only to the **Member** who created it.
+Visible only to the **Member** who created it and its **Assignee**.
 _Avoid_: Hidden, personal
 
 **Assignee**:
-The **Member** a **Reminder** is for, who gets its **Alerts**.
+The person a **Reminder** is for, who gets its **Alerts**.
 _Avoid_: Owner, responsible person
+
+**Watcher**:
+A person, other than the **Assignee**, who also gets a **Reminder**'s **Alerts**.
+_Avoid_: Follower, subscriber, CC
 
 ### Things you own
 
 **Item**:
-Something the user has bought and wants to keep track of, such as an AC, a fridge or a phone. It holds its **Documents** and has its own **Reminders**.
+Anything the user owns or holds that has papers or dates to track, such as an AC, a car, a passport, an insurance policy or a subscription. It holds its **Documents** and has its own **Reminders**.
 _Avoid_: Asset, product, purchase, belonging
 
 **Document**:
@@ -80,5 +114,5 @@ A proposal from the AI, drawn from a **Document** or a link, to create or change
 _Avoid_: Draft, proposal, recommendation
 
 **AI key**:
-The user's own key for an AI provider, which the app uses for that user's AI features.
+The user's own key for an AI provider, which the app uses for their AI features. A **Member** can share theirs with their **Household**.
 _Avoid_: API key, token
