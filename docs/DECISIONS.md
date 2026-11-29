@@ -124,6 +124,7 @@ The owner's words, unedited:
 - **D-068 · 2026-11-29** · On All, each tile names its Household in words (e.g. "Parents · Medicine"), never as a colour, because colour already means status and who added it. The label disappears when a single Household is picked.
 - **D-069 · 2026-11-29** · On the Calendar, Medicine Reminders appear as one marker per day with a count, which turns red on a day a dose was Missed, instead of a chip per dose. The List leaves Medicine Reminders out; they appear in Today and on the Calendar.
 - **D-070 · 2026-11-29** · New Items and Reminders go into the Household picked in the filter; on All, the one used last. It can be changed while adding, including in a Suggestion.
+- **D-086 · 2026-11-29 · owner's decision** · Calendy has search, from a search button at the top of every view in both apps. It finds Reminders (title and notes), Items (name and details) and Documents (file name, plus the text AI read from them when it made a Suggestion). Results are grouped into Reminders, Items and Documents, obey the visibility rule, and follow the Household filter, with one tap to search all Households. (The owner asked for search; Claude chose these details, which the owner can change.)
 - **D-072 · 2026-11-29** · Weeks start on Monday (changeable in settings). Today includes a "Coming up · next 7 days" group. The List ends with what was done in the last 7 days.
 
 ### Items and documents

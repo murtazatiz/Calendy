@@ -1,6 +1,6 @@
 # Calendy: Product Requirements (v1)
 
-> Written 2026-11-29 from `docs/DECISIONS.md` (D-001 to D-085), `GLOSSARY.md` and `docs/adr/`. When this document and the decisions log disagree, the decisions log wins. Terms in **bold** are defined in the glossary.
+> Written 2026-11-29 from `docs/DECISIONS.md` (D-001 to D-086), `GLOSSARY.md` and `docs/adr/`. When this document and the decisions log disagree, the decisions log wins. Terms in **bold** are defined in the glossary.
 
 ## Problem Statement
 
@@ -17,6 +17,7 @@ Calendy is a **web app** and a **native Android app** where a family keeps track
 - **Families share.** People belong to **Households**. Everything in a Household is visible to its **Members** unless it's **Private**. Each Reminder has an **Assignee**, and only the Assignee and the creator get its Alerts.
 - **AI does the typing.** Upload a bill photo, a prescription or a service receipt, or paste a link, and AI (Claude, ChatGPT or Gemini, on the user's own **AI key**) proposes a **Suggestion**: the Item, the warranty date, the next service. Nothing is saved until the user approves it. Everything also works by hand, without AI.
 - **Nothing is missed.** Alerts arrive as notifications on the minute: from the Android app (even offline) and in the browser on a computer. There are no emails. A **Morning summary** lists the day, and quiet hours keep nights calm.
+- **Find anything.** Search finds Reminders, Items and Documents, including the words on a bill that AI read.
 - **Delays are obvious.** Late things are grouped under **Needs attention** and colour-coded: red when **Important**, amber otherwise. A coloured stripe shows who added each Reminder.
 
 ## User Stories
@@ -145,6 +146,13 @@ Calendy is a **web app** and a **native Android app** where a family keeps track
 96. As an iPhone user, I want to use the web app in my browser for now, so that I'm included even before there's an iPhone app.
 97. As a person, I want the web app to work well on any screen size, so that it's usable on a laptop or a phone browser.
 
+### Search
+
+98. As a Member, I want a search button at the top of every view, so that I can find anything without remembering where it lives.
+99. As a Member, I want to find a Document by the words on it (a brand, a shop name, a policy number) when AI has read it, so that I can find the AC bill in seconds at warranty time.
+100. As a Member, I want results grouped into Reminders, Items and Documents, showing only what I'm allowed to see, so that results are easy to scan and never leak Private things.
+101. As a Member, I want search to follow my Household filter, with one tap to search all my Households, so that I can narrow down or look everywhere.
+
 ## Implementation Decisions
 
 ### Architecture (ADR 0003)
@@ -197,7 +205,7 @@ Each module hides a lot behind a small interface.
    - **Reminder**: Household, creator, Assignee, Private flag, title, notes, Category, Important, date and optional time, Repeat (none, Fixed rule, Rolling interval), an optional override of what happens when it isn't done, Alert offsets, optional Item, and for medicines: dose, times, Course end, Stock and doses per day.
    - **Occurrence history**: Reminder, due moment, outcome (Done, Skipped, Missed), when, by whom.
    - **Item**: Household, creator, Private flag, name, kind, details (brand, purchase date, warranty end, policy number and the like).
-   - **Document**: Household, the Item or Reminder it belongs to, uploader, stored file, type, upload date.
+   - **Document**: Household, the Item or Reminder it belongs to, uploader, stored file, type, upload date, and the text AI read from it (when a Suggestion was made), used by search.
    - **Suggestion**: Household, creator, source (a Document or a link), status (To review, Approved, Dismissed), proposed lines, the AI provider used.
    - **AI key**: owner, provider, the encrypted key, and whether it's shared with a Household.
    - **Device**: person, platform (Android or web), push address.
@@ -230,6 +238,8 @@ Each module hides a lot behind a small interface.
 
 8. **Account data.** Export everything as a download. Delete an account following D-052.
 
+9. **Search** (D-086). Postgres full-text search with partial-word matching over Reminder titles and notes, Item names and details, and Document file names and AI-read text. It runs under the visibility rule, so it can never return what the person can't see. Results are grouped by kind and follow the Household filter, with a one-tap switch to all Households.
+
 ### Design
 
 - Tile and colour decisions are final (D-047, D-060, D-064). Mockups: tiles `https://claude.ai/artifact/23FGDYAMaTFHDne7zPUsVC`, views `https://claude.ai/artifact/36URDjkGXJMh78TFDzWPVs`.
@@ -241,7 +251,7 @@ Each module hides a lot behind a small interface.
 - **A good test checks behaviour someone can observe, not how the code is arranged.** It feeds in a situation and checks the outcome a person would see ("the electricity bill shows Overdue 3 days, in red"), so tests survive refactoring.
 - **Five areas are tested (D-078):**
   1. **Reminder rules:** table-driven cases with a fixed "now". Examples: Rolling vs Fixed repeats with late completion; carry over across days and month ends; a repeating to-do replaced by its next occurrence; medicine Missed at exactly 2 hours; quiet hours and medicine exceptions; time-zone changes while travelling; Courses ending; Stock reorder thresholds; every Category default.
-  2. **Who can see what:** against a local Supabase, acting as different people (owner, partner, parent, an outsider). Covers Private vs Shared, Assignee access, several Households, leaving and removal, Admin-only invites, and the AI key's owner not seeing others' Private Documents.
+  2. **Who can see what:** against a local Supabase, acting as different people (owner, partner, parent, an outsider). Covers Private vs Shared, Assignee access, several Households, leaving and removal, Admin-only invites, the AI key's owner not seeing others' Private Documents, and search never returning anything the person can't see.
   3. **Alert sender:** a fake clock with fake push senders. The right recipients (the Assignee and the creator only), the right minute, exactly once (the Alert log), quiet hours, Morning summary contents, sync messages after changes, and no email ever.
   4. **AI Suggestions:** recorded provider responses for each of the six Document kinds and for link cases, so tests make no live AI calls and cost nothing. Covers turning the response into a Suggestion; Approve creating exactly the ticked and edited lines; Dismiss; the login-only link path; and a failing key.
   5. **Complete journeys:** a few, in a real browser for the web app and on an Android emulator for the Android app. Sign in, create a Household, add and complete a Reminder, filter views, upload a bill and approve the Suggestion.
@@ -256,7 +266,6 @@ Each module hides a lot behind a small interface.
 - **A personal forwarding email address for bills**: later (D-051).
 - **Screens in Hindi or other languages**: English first, though AI reads any language (D-053).
 - **Public sign-up and payments**: invite-only for now; choose the final name before any public launch (D-027).
-- **Search across Reminders, Items and Documents**: not discussed in the requirements interview; add it if wanted.
 - **Editing while offline on Android**: in v1, the Android app shows the latest data and fires Alerts offline, but changes need a connection.
 
 ## Further Notes
