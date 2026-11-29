@@ -157,7 +157,7 @@ The owner's words, unedited:
 - **D-054 · 2026-11-29** · Claude chooses the technology and hosting: well-known, reliable tools, with running costs near zero while Calendy is invite-only. The choice and its reasons go in an ADR, explained in plain language.
 - **D-073 · 2026-11-29** · Calendy is built with Next.js (React, TypeScript), hosted on Vercel's free plan. Supabase (Mumbai region) provides the database, sign-in, Document storage, and an every-minute job that sends Alerts. Phone notifications use standard Web Push, email uses Resend, and the Vercel AI SDK connects to Claude, ChatGPT and Gemini. See `docs/adr/0003-technology-and-hosting.md`. Updated by D-074, D-075 and D-081: ADR 0003 was rewritten on 2026-11-29 for the native Android app.
 - **D-078 · 2026-11-29** · Automatic tests check five areas: the Reminder rules; who can see what (enforced by the database); the Alert sender (right person, right minute, exactly once); AI Suggestions (using saved sample AI answers); and a few complete journeys, in the browser and in the Android app.
-- **D-079 · 2026-11-29** · The PRD is saved as `docs/PRD.md` (the copy every session reads) and published as a GitHub issue in the Calendy repository, labelled `ready-for-agent`.
+- **D-079 · 2026-11-29** · The PRD is saved as `docs/PRD.md` (the copy every session reads) and published as a GitHub issue in the Calendy repository, labelled `ready-for-agent`. Published 2026-11-29: https://github.com/murtazatiz/Calendy/issues/1
 - **D-080 · 2026-11-29** · Supabase's free plan is used while building. Before anyone relies on Calendy for medicines, it moves to the Pro plan (USD 25 a month) for backups and to avoid pausing.
 
 ## Facts checked
