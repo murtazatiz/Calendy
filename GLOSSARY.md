@@ -64,6 +64,10 @@ _Avoid_: Failed, lost
 What happens to a **Reminder** such as an appointment once its time has gone by: it moves into history without becoming **Overdue**.
 _Avoid_: Expired, lapsed (those describe warranties and policies)
 
+**Needs attention**:
+The group at the top of Today holding every **Reminder** that's late: **Overdue**, carried over, or a medicine **Missed** today.
+_Avoid_: Urgent, alerts
+
 ### Medicines
 
 **Course**:
@@ -83,27 +87,27 @@ The unique name each person picks at sign-up (e.g. @murtaza), used to add them t
 _Avoid_: User ID, handle
 
 **Household**:
-A group of people who share **Items** and **Reminders**, such as a family at home.
+A group of people, such as a family at home, who share **Items** and **Reminders**. Each person belongs to one Household.
 _Avoid_: Inner Circle, family, group, team, space
 
 **Member**:
 A person who belongs to a **Household**.
 _Avoid_: User (when meaning someone in a Household)
 
+**Label**:
+The relation or nickname a person gives another **Member** (e.g. Dad, Papa), seen only by them. Without one, the Member's name is shown.
+_Avoid_: Alias, display name
+
 **Shared**:
 Visible to every **Member** of the **Household**.
 
 **Private**:
-Visible only to the people involved: its creator, its **Assignee** and its **Watchers**.
+Visible only to its creator and its **Assignee**.
 _Avoid_: Hidden, personal
 
 **Assignee**:
-The person a **Reminder** is for, who gets its **Alerts**.
-_Avoid_: Owner, responsible person
-
-**Watcher**:
-A person, other than the **Assignee**, who also gets a **Reminder**'s **Alerts**.
-_Avoid_: Follower, subscriber, CC
+The **Member** a **Reminder** is for. The Assignee and the Reminder's creator are the only people who get its **Alerts**.
+_Avoid_: Owner, responsible person, watcher
 
 ### Things you own
 

@@ -44,14 +44,21 @@ The owner's words, unedited:
 ### Households and people
 
 - **D-018 · 2026-11-28** · **Households** are built in from day one, so family members can share. Each Item and Reminder is either **Shared** with the Household or **Private**, and each Reminder can be assigned to a Member, who gets its Alerts. See `docs/adr/0001-households-from-day-one.md`.
-- **D-032 · 2026-11-29** · A Reminder has one **Assignee** plus any number of **Watchers**, who also get its Alerts (e.g. both partners get "AC service due"). Owner's addition: people are picked by their user ID, and anyone who has the app installed on their phone gets the Alert as a phone notification (by email otherwise, per D-016).
+- **D-032 · 2026-11-29** · A Reminder has one **Assignee** plus any number of **Watchers**, who also get its Alerts (e.g. both partners get "AC service due"). Owner's addition: people are picked by their user ID, and anyone who has the app installed on their phone gets the Alert as a phone notification (by email otherwise, per D-016). `Superseded by D-056` (picking people by user ID and phone notifications still apply).
+- **D-056 · 2026-11-29 · owner's decision** · There are no Watchers. A Reminder's Alerts go only to its **Assignee** and the person who created it. That includes the Missed-medicine Alert (D-031) and the Morning summary (D-041): each person's summary lists only the Reminders they created or are assigned.
 - **D-033 · 2026-11-29 · owner's addition** · An **Inner Circle** setting lets a user add other people who are already on Calendy, so they can be assigned Reminders and get Alerts. (How the Inner Circle relates to Households: round 4, Q1.) `Superseded by D-043`
-- **D-043 · 2026-11-29 · owner's decision** · There is no separate Inner Circle: it is the same thing as a Household, and the name is **Household**. Each Member can be given a relation (e.g. Father, Sister) or a nickname. (Who sets it and who sees it: round 5, Q4.)
-- **D-035 · 2026-11-29** · One person can belong to several Households (e.g. their own and their parents' in another city). Today shows all of them together, labelled by Household.
-- **D-036 · 2026-11-29** · New Items and Reminders are Shared by default, and any can be made Private. **Private** means visible to its creator and its Assignee (widened by D-046). All Members can view and edit Shared things. Only the person who created a Household can remove its Members.
-- **D-046 · 2026-11-29** · **Private** means visible only to the people involved: its creator, its Assignee and its Watchers.
+- **D-043 · 2026-11-29 · owner's decision** · There is no separate Inner Circle: it is the same thing as a Household, and the name is **Household**. Each Member can be given a relation (e.g. Father, Sister) or a nickname. (Who sets it and who sees it: see D-058.)
+- **D-058 · 2026-11-29** · **Labels** are optional. Each person can set their own Label (a relation or nickname) for any other Member, and only they see it; without one, they see the Member's name. Initial badges use the viewer's Label (e.g. "D" for Dad).
+- **D-035 · 2026-11-29** · One person can belong to several Households (e.g. their own and their parents' in another city). Today shows all of them together, labelled by Household. `Superseded by D-055`
+- **D-055 · 2026-11-29 · owner's decision** · Each person belongs to only one Household (owner's words: "only one household can exist"; that this means one per person, not one for the whole of Calendy, is being confirmed in round 6, Q1). Everything anyone in it creates is visible to every Member unless the creator makes it Private. The owner turned down using separate Households for separate groups of people.
+- **D-059 · 2026-11-29** · Anyone on Calendy can create a Household and add people to it, within the one-Household rule (D-055). The Admin's control is over who joins Calendy at all.
+- **D-061 · 2026-11-29** · When someone leaves a Household, the Shared things they created stay with it. Their Private things in it are deleted, after a warning and a chance to download them.
+- **D-036 · 2026-11-29** · New Items and Reminders are Shared by default, and any can be made Private. **Private** means visible to its creator and its Assignee (see D-057). All Members can view and edit Shared things. Only the person who created a Household can remove its Members.
+- **D-046 · 2026-11-29** · **Private** means visible only to the people involved: its creator, its Assignee and its Watchers. `Superseded by D-057` (Watchers were dropped in D-056).
+- **D-057 · 2026-11-29 · owner's decision** · **Private** means visible only to its creator and its Assignee, and to no one else. Private Reminders can be assigned like any other.
 - **D-037 · 2026-11-29 · owner's addition** · Each tile shows by colour who created it, alongside the status colour from D-029 on the same tile. The owner's idea is to give each colour its own part of the tile. (Layout: see D-048.)
-- **D-048 · 2026-11-29** · Proposed tile layout: a thick stripe down the left edge shows the status colour (D-047), and a small coloured circle with initials shows who created it; when the Reminder is for someone else it shows both, e.g. "M → D". A clickable mockup compares this with the owner's half-and-half tile and a third option, grouping by urgency, before the final choice (round 5, Q5). Mockup: https://claude.ai/artifact/23FGDYAMaTFHDne7zPUsVC
+- **D-048 · 2026-11-29** · Proposed tile layout: a thick stripe down the left edge shows the status colour (D-047), and a small coloured circle with initials shows who created it; when the Reminder is for someone else it shows both, e.g. "M → D". A clickable mockup compares this with the owner's half-and-half tile and a third option, grouping by urgency, before the final choice (round 5, Q5). Mockup: https://claude.ai/artifact/23FGDYAMaTFHDne7zPUsVC `Superseded by D-060`
+- **D-060 · 2026-11-29 · owner's choice after the mockup** · Tile design C, grouped by urgency. Late Reminders sit in a **Needs attention** group at the top, followed by Later today, Coming up and Done. A stripe down each tile's left edge is the colour of the person who created it; the status is written in a pill with its status colour (D-047); and the tile says who it's for when that's someone else (e.g. "You → Dad"). Mockup: https://claude.ai/artifact/23FGDYAMaTFHDne7zPUsVC (Which views use the grouping: round 6, Q4.)
 - **D-049 · 2026-11-29** · Each person picks their own colour in their profile. If two people in someone's view have the same colour, Calendy adjusts one of them on that viewer's screen only.
 - **D-038 · 2026-11-29** · A Member can share their AI key with their Household, so everyone in it gets the AI features and the usage is charged to that key. The key's owner still can't see other people's Private Documents. Anyone can use their own key instead.
 
@@ -77,7 +84,7 @@ The owner's words, unedited:
   | Neutral | Upcoming |
   | Grey with a tick | Done |
 - **D-030 · 2026-11-29** · A repeating Reminder that carries over does so only until its next occurrence is due. The old one is then recorded as **Missed**, and only the new one shows (e.g. a daily "Water plants" missed on Monday shows once on Tuesday). Overdue Reminders such as unpaid bills always stay visible, even when the next one is due.
-- **D-031 · 2026-11-29** · Medicines never carry over, because taking yesterday's dose today could be dangerous. The Alert goes off at the time. If the dose isn't marked Done within 30 minutes there's a follow-up Alert, and after 2 hours it's recorded as Missed and, if set up, an Alert goes to a chosen person (e.g. the owner, for their father's medicines).
+- **D-031 · 2026-11-29** · Medicines never carry over, because taking yesterday's dose today could be dangerous. The Alert goes off at the time. If the dose isn't marked Done within 30 minutes there's a follow-up Alert, and after 2 hours it's recorded as Missed and, if set up, an Alert goes to a chosen person (e.g. the owner, for their father's medicines). Changed by D-056: that Alert goes to the Reminder's creator.
 - **D-040 · 2026-11-29** · Every Reminder has a **Category**, which sets its default Alerts and what happens when it isn't done. Users can add their own Categories. The eight built-in ones:
 
   | Category | Default Alerts | When not done |
@@ -135,11 +142,9 @@ The owner's words, unedited:
 
 ## Open questions
 
-Round 5 (asked 2026-11-29):
+Round 6 (asked 2026-11-29):
 
-1. Separate circles of people use separate Households (e.g. "Home" and "Parents"), since a Member sees everything Shared in a Household?
-2. Anyone already on Calendy can create more Households and add people to them?
-3. Assignees, Watchers and the person told about a Missed medicine must be Members of that Reminder's Household?
-4. Relations and nicknames: each person sets their own label for each other Member, seen only by them, and badges use it?
-5. Tile layout: after viewing the mockup, stripe plus badge (D-048) or half-and-half?
-6. Leaving a Household: Shared things stay; the leaver's Private things there are deleted after a warning and a chance to download them?
+1. "Only one household can exist" means one Household per person, not one for the whole of Calendy?
+2. When someone in a Household of their own joins another Household, do their things come with them?
+3. Today shows everyone's Reminders, with a one-tap "Just mine" filter?
+4. The grouped design (D-060) is used in Today and List; Calendar shows compact entries with the creator's colour and a status dot?
