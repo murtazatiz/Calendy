@@ -146,11 +146,23 @@ The owner's words, unedited:
 ### Technology
 
 - **D-054 · 2026-11-29** · Claude chooses the technology and hosting: well-known, reliable tools, with running costs near zero while Calendy is invite-only. The choice and its reasons go in an ADR, explained in plain language.
+- **D-073 · 2026-11-29** · Calendy is built with Next.js (React, TypeScript), hosted on Vercel's free plan. Supabase (Mumbai region) provides the database, sign-in, Document storage, and an every-minute job that sends Alerts. Phone notifications use standard Web Push, email uses Resend, and the Vercel AI SDK connects to Claude, ChatGPT and Gemini. See `docs/adr/0003-technology-and-hosting.md`.
 
 ## Facts checked
 
 - **2026-11-29** · Installed websites can appear in the phone's share menu on Android (Chrome), but not on iPhone: Safari doesn't support it, and the Apple bug has been open since 2019 with no timeline. Sources: [WebKit bug 194593](https://bugs.webkit.org/show_bug.cgi?id=194593), [Chrome's Web Share Target docs](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target.md.txt).
 
+- **2026-11-29** · Vercel's free plan runs scheduled jobs only once a day, so it can't send Alerts on time. Source: [Vercel cron usage and pricing](https://vercel.com/docs/cron-jobs/usage-and-pricing).
+- **2026-11-29** · Supabase's free plan: 0.5 GB database, 1 GB files, no backups, and projects pause after 7 days of low activity. Pro is USD 25 a month per project. Sources: [Supabase pricing](https://supabase.com/pricing), [Supabase project pausing](https://supabase.com/docs/guides/platform/free-project-pausing.md).
+- **2026-11-29** · Supabase Cron can call an Edge Function every minute; the free plan includes 500,000 Edge Function calls a month, and every minute uses about 43,200. Sources: [Scheduling Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions.md), [Edge Function pricing](https://supabase.com/docs/guides/functions/pricing).
+- **2026-11-29** · Resend's free plan sends 100 emails a day and 3,000 a month. Source: [Resend sending limits](https://resend.com/docs/knowledge-base/resend-sending-limits).
+- **2026-11-29** · iPhone phone notifications from a website need iOS 16.4 or later, the site added to the home screen, and permission asked for after a tap. Sources: [Apple: web push in web apps](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers.md), [WebKit announcement](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados).
+
 ## Open questions
 
-None. The requirements interview finished on 2026-11-29 after seven rounds. Next: the technology choice (D-054) and the PRD (`docs/PRD.md`).
+The requirements interview finished on 2026-11-29 after seven rounds. Before the PRD (asked 2026-11-29):
+
+1. Testing: do the five areas automatic tests will check match what the owner expects?
+2. Where to publish the PRD: `docs/PRD.md` plus a GitHub issue in the Calendy repository?
+3. Email backup (D-016): email only when a phone notification can't be delivered, because emailing every Alert hits Resend's free limit at about a dozen people?
+4. Plan for Supabase Pro (USD 25 a month) before the family relies on Calendy for medicines?
