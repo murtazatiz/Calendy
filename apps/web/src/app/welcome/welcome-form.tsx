@@ -13,10 +13,9 @@ import {
 } from "@calendy/core";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import { fieldClass as field } from "@/components/auth-shell";
+import { Button } from "@/components/button";
 import { createClient } from "@/lib/supabase/client";
-
-const field =
-  "w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none";
 
 export function WelcomeForm({ personId }: { personId: string }) {
   const router = useRouter();
@@ -82,12 +81,12 @@ export function WelcomeForm({ personId }: { personId: string }) {
   return (
     <form onSubmit={save} className="flex flex-col gap-7" noValidate>
       <div className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight">Welcome to Calendy</h1>
-        <p className="text-muted">Three quick things, then you’re in.</p>
+        <h1 className="display text-[2.75rem] text-ink">Welcome to Calendy</h1>
+        <p className="text-[17px] text-muted">Three quick things, then you’re in.</p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="name" className="text-sm font-semibold">
+        <label htmlFor="name" className="text-sm font-semibold text-ink">
           Your name
         </label>
         <input
@@ -102,7 +101,7 @@ export function WelcomeForm({ personId }: { personId: string }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="username" className="text-sm font-semibold">
+        <label htmlFor="username" className="text-sm font-semibold text-ink">
           Username
         </label>
         <div className="relative">
@@ -126,7 +125,7 @@ export function WelcomeForm({ personId }: { personId: string }) {
       </div>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 text-sm font-semibold">Your colour</legend>
+        <legend className="mb-2 text-sm font-semibold text-ink">Your colour</legend>
         <div className="grid grid-cols-8 gap-2 sm:gap-3">
           {PERSON_COLOURS.map((option) => (
             <label key={option.id} className="cursor-pointer">
@@ -155,13 +154,7 @@ export function WelcomeForm({ personId }: { personId: string }) {
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-full rounded-full bg-accent px-6 py-3 font-semibold text-on-accent hover:opacity-90 disabled:opacity-60"
-      >
-        {busy ? "Saving…" : "Continue"}
-      </button>
+      <Button type="submit" label="Continue" busyLabel="Saving…" busy={busy} size="lg" arrow className="w-full" />
     </form>
   );
 }

@@ -2,14 +2,12 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { fieldClass as field } from "@/components/auth-shell";
+import { Button } from "@/components/button";
 import { createClient } from "@/lib/supabase/client";
 
 type Step = { kind: "email" } | { kind: "code"; email: string };
 
-const field =
-  "w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none";
-const button =
-  "w-full rounded-full bg-accent px-6 py-3 font-semibold text-on-accent hover:opacity-90 disabled:opacity-60";
 
 export function SignInForm() {
   const router = useRouter();
@@ -69,11 +67,11 @@ export function SignInForm() {
     return (
       <form onSubmit={sendCode} className="flex flex-col gap-6" noValidate>
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-3xl font-bold tracking-tight">Sign in to Calendy</h1>
-          <p className="text-muted">We’ll email you a code. No password needed.</p>
+          <h1 className="display text-[2.75rem] text-ink">Sign in to Calendy</h1>
+          <p className="text-[17px] text-muted">We’ll email you a code. No password needed.</p>
         </div>
         <div className="flex flex-col gap-2">
-          <label htmlFor="email" className="text-sm font-semibold">
+          <label htmlFor="email" className="text-sm font-semibold text-ink">
             Email address
           </label>
           <input
@@ -93,9 +91,8 @@ export function SignInForm() {
             {error}
           </p>
         )}
-        <button type="submit" className={button} disabled={busy}>
-          {busy ? "Sending…" : "Email me a code"}
-        </button>
+        <Button type="submit" label="Email me a code" busyLabel="Sending…" busy={busy} size="lg" arrow className="w-full" />
+        <p className="text-center text-sm text-muted">Calendy is invite-only for now.</p>
       </form>
     );
   }
@@ -103,14 +100,14 @@ export function SignInForm() {
   return (
     <form onSubmit={checkCode} className="flex flex-col gap-6" noValidate>
       <div className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight">Check your email</h1>
-        <p className="text-muted">
+        <h1 className="display text-[2.75rem] text-ink">Check your email</h1>
+        <p className="text-[17px] text-muted">
           We sent a 6-digit code to <strong className="text-ink">{step.email}</strong>. You can also use the
           button in the email to sign in on this computer.
         </p>
       </div>
       <div className="flex flex-col gap-2">
-        <label htmlFor="code" className="text-sm font-semibold">
+        <label htmlFor="code" className="text-sm font-semibold text-ink">
           6-digit code
         </label>
         <input
@@ -121,7 +118,7 @@ export function SignInForm() {
           maxLength={6}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          className={`${field} font-mono text-2xl tracking-[0.4em]`}
+          className={`${field} h-14 text-center text-2xl font-semibold tracking-[0.5em] tabular-nums`}
           placeholder="••••••"
           autoFocus
         />
@@ -131,9 +128,7 @@ export function SignInForm() {
           {error}
         </p>
       )}
-      <button type="submit" className={button} disabled={busy}>
-        {busy ? "Checking…" : "Sign in"}
-      </button>
+      <Button type="submit" label="Sign in" busyLabel="Checking…" busy={busy} size="lg" arrow className="w-full" />
       <button
         type="button"
         className="text-sm font-semibold text-accent hover:underline"

@@ -62,7 +62,10 @@ export function MyStuffCard() {
   const q = query.trim().toLowerCase();
   const found = STUFF.filter((s) => !q || `${s.name} ${s.detail} ${s.printed}`.toLowerCase().includes(q));
   return (
-    <div className="rounded-2xl border border-white/60 bg-surface/90 p-4 shadow-[0_16px_40px_-28px_rgb(23_54_42/0.6)]">
+    <section
+      aria-label="Example: My Stuff"
+      className="rounded-2xl border border-white/60 bg-surface/90 p-4 shadow-[0_16px_40px_-28px_rgb(23_54_42/0.6)]"
+    >
       <CardTitle icon={<icons.search width={16} height={16} />}>My Stuff</CardTitle>
       <label className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-tile px-2.5 py-1.5 focus-within:border-accent">
         <icons.search width={14} height={14} className="text-muted" />
@@ -88,7 +91,7 @@ export function MyStuffCard() {
         ))}
         {!found.length ? <li className="px-1 py-3 text-[13px] text-muted">Nothing matches. Try “warranty” or “42,990”.</li> : null}
       </ul>
-    </div>
+    </section>
   );
 }
 

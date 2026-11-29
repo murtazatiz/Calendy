@@ -85,9 +85,10 @@ export function TodayDemo() {
   }
 
   return (
+    <section aria-label="Example: Today in Calendy">
     <SageFrame className="p-3 pb-28 sm:p-5 sm:pb-24 lg:pb-5">
       {/* The app in a browser window */}
-      <Appear delayMs={350} className="overflow-hidden rounded-[18px] border border-white/70 bg-[color-mix(in_srgb,var(--sage)_45%,var(--surface))] shadow-[0_20px_40px_-24px_rgb(23_54_42/0.5)] lg:mr-[10.5rem]">
+      <Appear delayMs={350} className="overflow-hidden rounded-[18px] border border-white/70 bg-[color-mix(in_srgb,var(--sage)_45%,var(--surface))] shadow-[0_20px_40px_-24px_rgb(23_54_42/0.5)] lg:mr-36">
         <div className="flex items-center gap-3 border-b border-line/70 px-3 py-2">
           <span className="flex gap-1" aria-hidden="true">
             {[0, 1, 2].map((i) => (
@@ -100,7 +101,7 @@ export function TodayDemo() {
           <icons.panel width={14} height={14} className="ml-auto text-muted" />
         </div>
 
-        <div className="px-3 pt-3 pb-3 sm:px-4">
+        <div className="px-3 pt-3 pb-3 sm:px-4 lg:pr-[4.75rem]">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-[24px] font-bold tracking-tight text-ink sm:text-[26px]">Today</p>
             <p className="text-[11px] font-medium text-muted">Monday, 7 Dec 2026</p>
@@ -162,7 +163,7 @@ export function TodayDemo() {
       {/* The phone, with notifications arriving one by one */}
       <Appear
         delayMs={700}
-        className="absolute right-3 -bottom-10 w-[214px] rounded-[30px] border-[3px] border-ink bg-ink p-[3px] shadow-[0_24px_48px_-20px_rgb(23_54_42/0.7)] sm:right-5 sm:w-[220px] lg:top-auto lg:right-4 lg:bottom-6"
+        className="absolute right-3 -bottom-10 w-[214px] rounded-[30px] border-[3px] border-ink bg-ink p-[3px] shadow-[0_24px_48px_-20px_rgb(23_54_42/0.7)] sm:right-5 sm:w-[220px] lg:top-auto lg:right-4 lg:bottom-6 lg:w-[210px]"
       >
         <div className="rounded-[25px] bg-[linear-gradient(170deg,#CBDDBF,#B4CCA9)] px-2.5 pt-2 pb-3 text-[#1A2B23]">
           <div className="flex items-center justify-between px-1 text-[10px] font-semibold">
@@ -195,6 +196,7 @@ export function TodayDemo() {
         </div>
       </Appear>
     </SageFrame>
+    </section>
   );
 }
 

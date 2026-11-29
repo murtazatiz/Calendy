@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Wordmark } from "@/components/wordmark";
+import { AuthShell } from "@/components/auth-shell";
 import { getCurrentPerson } from "@/lib/person";
 import { WelcomeForm } from "./welcome-form";
 
@@ -9,16 +9,11 @@ export const metadata: Metadata = { title: "Welcome" };
 
 export default function WelcomePage() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
-      <header className="py-6">
-        <Wordmark href="/today" />
-      </header>
-      <main className="flex flex-1 flex-col justify-center pb-24">
-        <Suspense fallback={<p className="text-muted">Loading…</p>}>
-          <Welcome />
-        </Suspense>
-      </main>
-    </div>
+    <AuthShell wordmarkHref="/today">
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+        <Welcome />
+      </Suspense>
+    </AuthShell>
   );
 }
 

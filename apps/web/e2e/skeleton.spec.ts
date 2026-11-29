@@ -9,7 +9,7 @@ test("a new person signs in with the emailed code, sets themselves up, and lands
   const asha = newPerson("asha");
 
   await page.goto("/");
-  await expect(page.getByText("Calendy is invite-only for now.")).toBeVisible();
+  await expect(page.getByText("Invite-only for now.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Sign in" }).first().click();
   await expect(page).toHaveURL(/\/sign-in$/);
 

@@ -50,6 +50,13 @@ The owner's words, unedited:
 - **D-081 · 2026-11-29** · The Android app is built with React Native and Expo: real native screens, in the same language as the web app, sharing the Reminder rules so the two apps can never disagree. The widget (D-076) may use a small piece of native Android code. Alerts are scheduled on the phone itself, so they fire on the minute even without internet.
 - **D-082 · 2026-11-29** · For now, iPhone users use the web app in their browser and get notifications only on a computer. An iPhone app comes later and reuses most of the Android app.
 - **D-084 · 2026-11-29** · A public homepage, shown before sign-in, presents Calendy, offers Sign in, and tells anyone without an invite that Calendy is invite-only for now. Its look comes from the owner's reference screenshots (D-077).
+- **D-088 · 2026-11-30 · owner's design** · Calendy's look comes from the owner's Framer design (https://sleepy-ability-897865.framer.app/). Headings are in Newsreader and everything else in DM Sans, in forest green on warm cream, with sage panels, soft status pills and muted person colours. It applies to the homepage, sign-in and both apps, through the shared design colours in `packages/core`. The homepage uses the Framer page's words and its two photos (the drawer of bills and the GST invoice), kept on Calendy's own server. A matching evening palette serves dark mode.
+- **D-089 · 2026-11-30 · owner's choice** · The homepage borrows the liveliness of a jiro.build template the owner liked, rebuilt in Calendy's own code:
+  - letters rise into place, words fade in, and button and link labels roll over on hover
+  - cards slide in, a strip of everyday things scrolls past, and sections rise into view
+  - small live demos: Today with Household filters and working notification buttons; the template's AI chat card turned into a bill-reading Suggestion with a Claude / ChatGPT / Gemini switcher; Household tabs; My Stuff search; and Alert switches
+
+  None of the template's own content, logos, fonts or video is used (all of it is hosted on jiro's servers). Motion switches off for people who ask their device for less motion.
 
 ### Households and people
 
@@ -179,5 +186,6 @@ The owner's words, unedited:
 
 The requirements interview finished on 2026-11-29 after eight rounds, and the PRD is in `docs/PRD.md`. Still open:
 
-1. Reference screenshots for the homepage and sign-in screens (D-077), from the owner, for #29.
+1. Homepage wording: the Families heading says "Two homes. One Household.", but its card shows two Households (Home and Parents), and D-062 lets people belong to several. Keep it, or change it to e.g. "Two homes, two Households."?
 2. The Android app ID, needed in #3: the permanent identifier Google Play uses (e.g. `app.calendy`). It can never change after the first release, so pick one that survives a rename (D-027).
+3. Privacy and Terms pages: the Framer footer links to them, but they don't exist yet. Google Play needs a privacy policy (#30). For now the footer links to the homepage's Privacy section.

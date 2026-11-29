@@ -243,7 +243,7 @@ Each module hides a lot behind a small interface.
 ### Design
 
 - Tile and colour decisions are final (D-047, D-060, D-064). Mockups: tiles `https://claude.ai/artifact/23FGDYAMaTFHDne7zPUsVC`, views `https://claude.ai/artifact/36URDjkGXJMh78TFDzWPVs`.
-- The web app's overall look must be distinctive and hand-crafted, not generic AI design. The homepage and sign-in screens follow the owner's reference screenshots, which haven't arrived yet (D-077, D-084).
+- The look follows the owner's Framer design (D-088): Newsreader and DM Sans, forest green on warm cream. The homepage and sign-in add the lively motion and live demos described in D-089.
 - The screens are in English. Indian formats (₹, day-month-year dates) are the default, and any time zone and currency is supported.
 
 ## Testing Decisions
