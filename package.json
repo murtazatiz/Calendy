@@ -9,6 +9,7 @@
     "dev": "pnpm db:start && pnpm env:local && pnpm --filter @calendy/web dev",
     "dev:android": "pnpm --filter @calendy/mobile android",
     "env:local": "node scripts/local-env.mjs",
+    "logo:assets": "node scripts/logo-assets.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",

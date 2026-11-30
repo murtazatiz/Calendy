@@ -1,6 +1,7 @@
 // Design colours shared by the web app and the Android app. Light values are sampled from the
 // owner's Framer design (D-088): forest green on warm cream, sage panels, soft status pills.
-// Dark values are the same palette at night. Status colours follow D-047.
+// Dark values are the same palette at night. Status colours follow D-047. The logo colours
+// (D-095) colour the parts of the mark drawn in logo.ts.
 
 export const colours = {
   light: {
@@ -34,6 +35,10 @@ export const colours = {
     pillBlueInk: "#274E70",
     pillNeutralBg: "#EFEEE7",
     pillNeutralInk: "#44483E",
+    logoPage: "#20503D",
+    logoHeader: "#17362A",
+    logoDay: "#AFC8B2",
+    logoTick: "#FAF9EF",
   },
   dark: {
     page: "#0F1A15",
@@ -66,6 +71,10 @@ export const colours = {
     pillBlueInk: "#A9C8EC",
     pillNeutralBg: "#22302A",
     pillNeutralInk: "#C9D3CC",
+    logoPage: "#9CCBAF",
+    logoHeader: "#C4DDCC",
+    logoDay: "#6E9C82",
+    logoTick: "#0F1A15",
   },
 } as const;
 
