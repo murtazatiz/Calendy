@@ -62,6 +62,8 @@ The owner's words, unedited:
 - **D-092 · 2026-11-30 · owner's decision** · Calendy goes online (#3) before the invite-only gate (#4) is built. The owner shares the link only with people they trust, and the invite links are built next.
 - **D-093 · 2026-11-30 · owner's approval** · The owner approved the homepage and sign-in design (#29).
 - **D-094 · 2026-11-30** · Calendy's web app is live at https://calendy-eight.vercel.app, on Vercel's free plan. The Vercel project "calendy" is linked to the GitHub repository, so every push to the default branch republishes it. Its database is the owner's Supabase project "Calendy" (Mumbai, free plan). Sign-ins return to the live address. Keys for both services are stored as network secrets on the owner's cloud environment, never in the repository.
+- **D-095 · 2026-11-30 · owner's setup** · Google sign-in on the live site runs in Google's "Testing" mode: only Google accounts on its Test users list (up to 100) can sign in, which serves as the invite list until #4. The owner adds testers in Google Auth Platform → Audience → Test users. Publishing it for everyone needs a privacy policy page and branding first. Until Calendy has its own domain, Google's sign-in page names the Supabase address instead of "Calendy".
+- **D-096 · 2026-11-30** · On Supabase's free plan without our own email sender, the live site's sign-in email uses Supabase's standard design, which has a link but no code (new free projects can't change email templates since June 2026). The sign-in screen tells people to type the code or open the link. The custom code-and-button email (D-087) returns once Calendy has a domain and an email sender.
 
 ### Households and people
 
@@ -186,6 +188,8 @@ The owner's words, unedited:
 
 - **2026-11-29** · Android lets calendar and reminder apps fire notifications on the exact minute (the `USE_EXACT_ALARM` permission), but Google Play asks for a permissions declaration when publishing. Sources: [Android 14 exact alarms](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms), [Play policy handout](https://services.google.cn/fh/files/misc/play_policy_handout_202208.pdf).
 - **2026-11-29** · Android home-screen widgets can be built inside a React Native (Expo) app, either with the react-native-android-widget library or with a small piece of native Android code (Jetpack Glance); Expo's own widget library supports Android only in early form. Sources: [Expo widgets blog](https://expo.dev/blog/home-screen-widgets-and-live-activities-in-expo), [Expo widgets docs](https://docs.expo.dev/versions/latest/sdk/widgets.md), [Android widgets with Expo and Glance](https://reactnativerelay.com/article/react-native-android-widgets-expo-glance-2026).
+
+- **2026-11-30** · Supabase's built-in email only sends to members of the project's team; reaching anyone else needs our own email sender (custom SMTP). Since 3 June 2026, new free projects using the built-in sender can't change their email templates. Sources: [Supabase SMTP docs](https://supabase.com/docs/guides/auth/auth-smtp), [Supabase changelog](https://supabase.com/changelog/29370-supabase-auth-changes-to-default-email-provider).
 
 ## Open questions
 

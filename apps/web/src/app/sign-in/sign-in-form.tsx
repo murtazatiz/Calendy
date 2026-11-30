@@ -138,8 +138,8 @@ export function SignInForm() {
       <div className="flex flex-col gap-2">
         <h1 className="display text-[2.75rem] text-ink">Check your email</h1>
         <p className="text-[17px] text-muted">
-          We sent a 6-digit code to <strong className="text-ink">{step.email}</strong>. You can also use the
-          button in the email to sign in on this computer.
+          We sent an email to <strong className="text-ink">{step.email}</strong>. Type the 6-digit code from it
+          below, or open the link in the email on this device.
         </p>
       </div>
       <div className="flex flex-col gap-2">
