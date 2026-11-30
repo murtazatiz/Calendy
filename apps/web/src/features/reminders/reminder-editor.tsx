@@ -5,12 +5,17 @@ import {
   category,
   type CategoryId,
   checkDraft,
+  defaultRepeatKind,
+  describeRepeat,
   deviceTimeZone,
+  type HistoryEntry,
   formatDayHeading,
   formatTime,
   isoDate,
   localDateIn,
   newDraft,
+  type Occurrence,
+  REPEAT_UNITS,
   type ReminderDraft,
   reminderStatus,
   shownName,
@@ -21,7 +26,8 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, use
 import { fieldClass } from "@/components/auth-shell";
 import { Button } from "@/components/button";
 import type { Household } from "@/features/households/queries";
-import { deleteReminder, saveReminder } from "./actions";
+import { deleteReminder, resolveOne, saveReminder } from "./actions";
+import { RepeatHistory } from "./repeat-history";
 import type { Reminder } from "./queries";
 
 const LAST_HOUSEHOLD = "calendy.lastHousehold";
@@ -51,23 +57,34 @@ function dateParts(iso: string) {
   return { year, month, day, weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay() };
 }
 
-function draftFrom(reminder: Reminder): ReminderDraft {
+function draftFrom(reminder: Reminder, occurrence: Occurrence<Reminder> | null): ReminderDraft {
+  const fresh = newDraft(reminder.householdId, reminder.createdBy ?? "", reminder.category);
   return {
     title: reminder.title,
     category: reminder.category,
     important: reminder.important,
-    dueDate: reminder.dueDate ?? "",
+    dueDate: occurrence?.dueDate ?? reminder.dueDate ?? "",
     dueTime: reminder.dueTime?.slice(0, 5) ?? "",
     notes: reminder.notes ?? "",
     householdId: reminder.householdId,
     assigneeId: reminder.assigneeId ?? reminder.createdBy ?? "",
     isPrivate: reminder.isPrivate,
+    repeats: reminder.repeat !== null,
+    repeatEvery: reminder.repeat?.every ?? fresh.repeatEvery,
+    repeatUnit: reminder.repeat?.unit ?? fresh.repeatUnit,
+    repeatKind: reminder.repeat?.kind ?? fresh.repeatKind,
   };
 }
+
+/** Whether two drafts repeat the same way (so "just this one" still makes sense). */
+const sameRepeat = (a: ReminderDraft, b: ReminderDraft) =>
+  a.repeats === b.repeats && a.repeatEvery === b.repeatEvery && a.repeatUnit === b.repeatUnit && a.repeatKind === b.repeatKind;
 
 /** Add or change a Reminder, in a sheet over Today. */
 export function ReminderEditor({
   reminder,
+  occurrence,
+  history,
   households,
   personId,
   defaultHouseholdId,
@@ -76,6 +93,9 @@ export function ReminderEditor({
   onDeleted,
 }: {
   reminder: Reminder | null;
+  /** For a repeating Reminder, the occurrence that was tapped. */
+  occurrence: Occurrence<Reminder> | null;
+  history: HistoryEntry[];
   households: Household[];
   personId: string;
   defaultHouseholdId: string;
@@ -85,9 +105,11 @@ export function ReminderEditor({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ids = useId();
-  const [draft, setDraft] = useState<ReminderDraft>(() =>
-    reminder ? draftFrom(reminder) : newDraft(defaultHouseholdId, personId),
-  );
+  const [original] = useState<ReminderDraft | null>(() => (reminder ? draftFrom(reminder, occurrence) : null));
+  const [draft, setDraft] = useState<ReminderDraft>(() => original ?? newDraft(defaultHouseholdId, personId));
+  // Asking "just this one, or all future ones?" for a repeating Reminder (issue #9).
+  const [askScope, setAskScope] = useState(false);
+  const [kindSet, setKindSet] = useState(reminder !== null);
   // Important follows the Category's default until the person sets it themselves (D-047).
   const [importantSet, setImportantSet] = useState(
     () => reminder !== null && reminder.important !== category(reminder.category).important,
@@ -106,7 +128,43 @@ export function ReminderEditor({
   const update = (patch: Partial<ReminderDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
   function pickCategory(id: CategoryId) {
-    update(importantSet ? { category: id } : { category: id, important: category(id).important });
+    update({
+      category: id,
+      ...(importantSet ? {} : { important: category(id).important }),
+      ...(kindSet ? {} : { repeatKind: defaultRepeatKind(id) }),
+    });
+  }
+
+  const zone = deviceTimeZone();
+  const openOccurrence = reminder?.repeat && occurrence && !occurrence.doneAt ? occurrence : null;
+
+  function finish(message: string, householdId = draft.householdId) {
+    onSaved(householdId, message);
+  }
+
+  function skip() {
+    if (!reminder || !openOccurrence?.dueDate) return;
+    const date = openOccurrence.dueDate;
+    startTransition(async () => {
+      const outcome = await resolveOne(reminder.id, date, "skipped", zone);
+      if (!outcome.ok) setProblem(outcome);
+      else finish(`Skipped this time: ${reminder.title}`);
+    });
+  }
+
+  function saveScoped(scope: "one" | "all") {
+    if (!reminder || !openOccurrence?.dueDate) return;
+    const date = openOccurrence.dueDate;
+    startTransition(async () => {
+      const outcome =
+        scope === "one"
+          ? await resolveOne(reminder.id, date, "moved", zone, draft)
+          : await saveReminder(reminder.id, draft, date);
+      if (!outcome.ok) {
+        setAskScope(false);
+        setProblem(outcome);
+      } else finish(scope === "one" ? `Changed just this one: ${draft.title.trim()}` : `Saved: ${draft.title.trim()}`);
+    });
   }
 
   function pickHousehold(id: string) {
@@ -131,8 +189,12 @@ export function ReminderEditor({
       return;
     }
     setProblem(null);
+    if (openOccurrence && original && sameRepeat(original, draft)) {
+      setAskScope(true);
+      return;
+    }
     startTransition(async () => {
-      const outcome = await saveReminder(reminder?.id ?? null, draft);
+      const outcome = await saveReminder(reminder?.id ?? null, draft, openOccurrence?.dueDate ?? occurrence?.dueDate ?? null);
       if (!outcome.ok) {
         setProblem(outcome);
         return;
@@ -291,6 +353,79 @@ export function ReminderEditor({
           {error("dueTime")}
         </fieldset>
 
+        <div className="flex flex-col gap-3">
+          <Switch
+            id={`${ids}-repeats`}
+            label="Repeats"
+            hint={draft.repeats ? describeRepeat({ kind: "fixed", every: draft.repeatEvery || 1, unit: unitOf(draft) }) : "For bills, medicines, servicing and chores that come back."}
+            checked={draft.repeats}
+            onChange={(repeats) => update(repeats && !draft.dueDate ? { repeats, dueDate: today } : { repeats })}
+          />
+          {draft.repeats ? (
+            <fieldset className="flex flex-col gap-3 rounded-xl bg-sage/50 p-3">
+              <legend className="sr-only">How it repeats</legend>
+              <div className="flex items-center gap-2">
+                <label htmlFor={`${ids}-repeatEvery`} className="text-sm font-semibold">
+                  Every
+                </label>
+                <input
+                  id={`${ids}-repeatEvery`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={999}
+                  className={`${fieldClass.replace("w-full", "")} h-11 w-20 shrink-0 px-3`}
+                  value={Number.isFinite(draft.repeatEvery) ? draft.repeatEvery : ""}
+                  onChange={(e) => update({ repeatEvery: e.target.valueAsNumber })}
+                />
+                <label htmlFor={`${ids}-repeatUnit`} className="sr-only">
+                  Unit
+                </label>
+                <select
+                  id={`${ids}-repeatUnit`}
+                  className={`${fieldClass.replace("w-full", "")} h-11 min-w-0 flex-1 appearance-auto px-3`}
+                  value={draft.repeatUnit}
+                  onChange={(e) => update({ repeatUnit: e.target.value })}
+                >
+                  {REPEAT_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {draft.repeatEvery === 1 ? u : `${u}s`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div role="radiogroup" aria-label="The next date comes from" className="flex flex-col gap-2">
+                {(
+                  [
+                    ["fixed", "The calendar", "e.g. the 15th of every month, whatever happened last time"],
+                    ["rolling", "When it was last done", "e.g. 6 months after the last AC service"],
+                  ] as const
+                ).map(([kind, title, example]) => (
+                  <label key={kind} className="flex cursor-pointer items-start gap-2.5">
+                    <input
+                      type="radio"
+                      name="repeatKind"
+                      value={kind}
+                      checked={draft.repeatKind === kind}
+                      onChange={() => {
+                        setKindSet(true);
+                        update({ repeatKind: kind });
+                      }}
+                      className="mt-1 size-4 accent-(--accent)"
+                    />
+                    <span className="text-sm leading-snug">
+                      <span className="font-semibold">{title}</span>
+                      <span className="block text-muted">{example}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {error("repeatEvery")}
+              {error("repeatUnit")}
+            </fieldset>
+          ) : null}
+        </div>
+
         <Switch
           id={`${ids}-important`}
           label="Important"
@@ -350,13 +485,34 @@ export function ReminderEditor({
           {error("notes")}
         </div>
 
-        {problem && !["title", "dueDate", "dueTime", "notes"].includes(problem.field ?? "") ? (
+        {reminder?.repeat ? <RepeatHistory reminder={reminder} recent={history} people={household.members} personId={personId} /> : null}
+
+        {problem && !["title", "dueDate", "dueTime", "notes", "repeatEvery", "repeatUnit"].includes(problem.field ?? "") ? (
           <p role="alert" className="text-sm text-danger">
             {problem.message}
           </p>
         ) : null}
 
+        {askScope && openOccurrence?.dueDate ? (
+          <div
+            role="group"
+            aria-labelledby={`${ids}-scope`}
+            className="sticky bottom-0 -mx-5 flex flex-col gap-3 border-t border-line bg-surface px-5 pt-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:-mx-7 sm:px-7"
+          >
+            <p id={`${ids}-scope`} className="font-semibold">
+              Change just {formatDayHeading(dateParts(openOccurrence.dueDate))}, or this and all future ones?
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" label="Just this one" busy={pending} onClick={() => saveScoped("one")} />
+              <Button type="button" label="This and all future ones" variant="quiet" disabled={pending} onClick={() => saveScoped("all")} />
+              <Button type="button" label="Back" variant="quiet" disabled={pending} onClick={() => setAskScope(false)} className="ml-auto" />
+            </div>
+          </div>
+        ) : (
         <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-5 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] sm:-mx-7 sm:px-7">
+          {openOccurrence ? (
+            <Button type="button" variant="quiet" label="Skip this time" disabled={pending} onClick={skip} />
+          ) : null}
           {reminder ? (
             <button
               type="button"
@@ -366,7 +522,11 @@ export function ReminderEditor({
                 confirmDelete ? "bg-danger text-white" : "text-danger hover:bg-(--pill-red-bg)"
               }`}
             >
-              {confirmDelete ? "Delete for everyone?" : "Delete"}
+              {confirmDelete
+                ? reminder.repeat
+                  ? "Delete it and every repeat?"
+                  : "Delete for everyone?"
+                : "Delete"}
             </button>
           ) : null}
           <div className="ml-auto flex gap-2">
@@ -374,9 +534,14 @@ export function ReminderEditor({
             <Button type="submit" label={reminder ? "Save" : "Add"} busy={pending} busyLabel="Saving…" />
           </div>
         </div>
+        )}
       </form>
     </dialog>
   );
+}
+
+function unitOf(draft: ReminderDraft) {
+  return REPEAT_UNITS.find((u) => u === draft.repeatUnit) ?? "week";
 }
 
 function Quick({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {

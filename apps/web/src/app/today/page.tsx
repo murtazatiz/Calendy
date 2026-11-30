@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ToastProvider } from "@/components/toast";
 import { getMyHouseholds } from "@/features/households/queries";
-import { getReminders } from "@/features/reminders/queries";
+import { getToday } from "@/features/reminders/queries";
 import { TodayView } from "@/features/reminders/today-view";
 import { getCurrentPerson } from "@/lib/person";
 import { DayHeading } from "./day-heading";
@@ -23,7 +23,7 @@ async function Today() {
   const person = await getCurrentPerson();
   if (!person) redirect("/sign-in");
   if (!person.profile) redirect("/welcome");
-  const [households, reminders] = await Promise.all([getMyHouseholds(person.id), getReminders()]);
+  const [households, { reminders, history }] = await Promise.all([getMyHouseholds(person.id), getToday()]);
   if (households.length === 0) redirect("/start");
 
   return (
@@ -36,6 +36,7 @@ async function Today() {
             firstName={person.profile.name.split(" ")[0]}
             households={households}
             reminders={reminders}
+            history={history}
           />
         </div>
       </AppShell>

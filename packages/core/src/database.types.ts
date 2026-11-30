@@ -181,16 +181,42 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"reminders": {
+                },"reminder_history": {
                   Row: {
-                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"done_at": string | null,"done_by": string | null,"due_date": string | null,"due_time": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"notes": string | null,"title": string,"updated_at": string
+                    "at": string,"by": string | null,"due_date": string,"due_time": string | null,"id": string,"outcome": string,"reminder_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_date"?: string | null,"due_time"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"notes"?: string | null,"title": string,"updated_at"?: string
+                    "at"?: string,"by"?: string | null,"due_date": string,"due_time"?: string | null,"id"?: string,"outcome": string,"reminder_id": string
                   }
                   Update: {
-                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_date"?: string | null,"due_time"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"notes"?: string | null,"title"?: string,"updated_at"?: string
+                    "at"?: string,"by"?: string | null,"due_date"?: string,"due_time"?: string | null,"id"?: string,"outcome"?: string,"reminder_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_history_by_fkey"
+      columns: ["by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminder_history_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reminders": {
+                  Row: {
+                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"done_at": string | null,"done_by": string | null,"due_date": string | null,"due_time": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_date"?: string | null,"due_time"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_date"?: string | null,"due_time"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -222,7 +248,27 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "current_history": {
+                  Row: {
+                    "at": string,"by": string | null,"due_date": string,"due_time": string | null,"id": string,"outcome": string,"reminder_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_history_by_fkey"
+      columns: ["by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminder_history_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "answer_household_request":
@@ -276,11 +322,17 @@ isOneToOne: false
 "request_household_member":
 { Args: { "target": string,"who": string }; Returns: string
                            },
+"resolve_occurrences":
+{ Args: { "entries": Json,"expected_due": string,"new_due": string,"one_off"?: Json,"reminder": string }; Returns: undefined
+                           },
 "revoke_invite":
 { Args: { "invite": string }; Returns: undefined
                            },
 "shares_household_with":
 { Args: { "person": string }; Returns: boolean
+                           },
+"undo_occurrence":
+{ Args: { "entry": string }; Returns: undefined
                            },
 "username_available":
 { Args: { "candidate": string }; Returns: boolean

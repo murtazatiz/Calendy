@@ -29,6 +29,9 @@ describe("Checking a Reminder before saving", () => {
         household_id: "home",
         assignee_id: "asha",
         is_private: false,
+        repeat_kind: null,
+        repeat_every: null,
+        repeat_unit: null,
       },
     });
   });
@@ -51,6 +54,22 @@ describe("Checking a Reminder before saving", () => {
 
   it("accepts times with seconds, as the database sends them back", () => {
     expect(checkDraft(draft({ dueDate: "2026-12-05", dueTime: "09:30:00" }))).toMatchObject({ ok: true, value: { due_time: "09:30" } });
+  });
+});
+
+describe("Repeats in the form", () => {
+  it("start off, with Rolling for servicing and Fixed otherwise (D-012)", () => {
+    expect(newDraft("home", "asha", "servicing")).toMatchObject({ repeats: false, repeatKind: "rolling", repeatUnit: "month" });
+    expect(newDraft("home", "asha", "bill")).toMatchObject({ repeatKind: "fixed" });
+  });
+
+  it("need a first date and a sensible interval", () => {
+    expect(checkDraft(draft({ repeats: true }))).toMatchObject({ ok: false, field: "dueDate" });
+    expect(checkDraft(draft({ repeats: true, dueDate: "2026-12-15", repeatEvery: 0 }))).toMatchObject({ ok: false, field: "repeatEvery" });
+    expect(checkDraft(draft({ repeats: true, dueDate: "2026-12-15", repeatEvery: 1, repeatUnit: "month", repeatKind: "fixed" }))).toMatchObject({
+      ok: true,
+      value: { repeat_kind: "fixed", repeat_every: 1, repeat_unit: "month" },
+    });
   });
 });
 

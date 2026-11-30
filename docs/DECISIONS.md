@@ -126,6 +126,12 @@ The owner's words, unedited:
   | Neutral | Upcoming |
   | Grey with a tick | Done |
 - **D-030 · 2026-11-29** · A repeating Reminder that carries over does so only until its next occurrence is due. The old one is then recorded as **Missed**, and only the new one shows (e.g. a daily "Water plants" missed on Monday shows once on Tuesday). Overdue Reminders such as unpaid bills always stay visible, even when the next one is due.
+- **D-104 · 2026-12-01 · Claude's choices while building #9** · How repeats behave (the owner can change any of this):
+  - Today shows a repeating Reminder's current occurrence only. Its next one appears once the current one is Done or Skipped, so daily things don't fill Coming up. Unpaid bills are the exception: every unpaid one stays (D-030).
+  - Editing a repeat asks "just this one, or this and all future ones?". "Just this one" turns that day into its own one-off Reminder and moves the repeat on; a new date for "all future ones" restarts the repeat from that date. Changing how it repeats always applies to all future ones.
+  - A Skipped or Done Rolling repeat counts from the day it was done or skipped.
+  - Missed occurrences show in the history straight away and are saved the next time anyone acts on that Reminder. The history shows the last 8 occurrences and "Done 27 of 30 in the last 30 days".
+  - Undoing a Done puts that occurrence back. Delete removes the Reminder with all its repeats and history.
 - **D-031 · 2026-11-29** · Medicines never carry over, because taking yesterday's dose today could be dangerous. The Alert goes off at the time. If the dose isn't marked Done within 30 minutes there's a follow-up Alert, and after 2 hours it's recorded as Missed and, if set up, an Alert goes to a chosen person (e.g. the owner, for their father's medicines). Changed by D-056: that Alert goes to the Reminder's creator.
 - **D-040 · 2026-11-29** · Every Reminder has a **Category**, which sets its default Alerts and what happens when it isn't done. Users can add their own Categories. The eight built-in ones:
 

@@ -140,6 +140,7 @@ export interface NewReminder {
   important?: boolean;
   forWhom?: string;
   isPrivate?: boolean;
+  repeat?: { every: number; unit: "day" | "week" | "month" | "year"; fromLastDone?: boolean };
 }
 
 /** Adds a Reminder through the "Add Reminder" sheet. */
@@ -153,6 +154,14 @@ export async function addReminder(page: Page, r: NewReminder) {
   if (r.important !== undefined) {
     const toggle = sheet.getByRole("switch", { name: "Important" });
     if ((await toggle.getAttribute("aria-checked")) !== String(r.important)) await toggle.click();
+  }
+  if (r.repeat) {
+    await sheet.getByRole("switch", { name: "Repeats" }).click();
+    await sheet.getByLabel("Every", { exact: true }).fill(String(r.repeat.every));
+    await sheet.getByLabel("Unit").selectOption(r.repeat.unit);
+    if (r.repeat.fromLastDone !== undefined) {
+      await sheet.getByRole("radio", { name: r.repeat.fromLastDone ? /When it was last done/ : /The calendar/ }).check();
+    }
   }
   if (r.forWhom) await sheet.getByLabel("Who’s it for?").selectOption({ label: r.forWhom });
   if (r.isPrivate) await sheet.getByRole("switch", { name: "Private" }).click();

@@ -2,8 +2,12 @@
 
 import {
   category,
+  describeRepeat,
   deviceTimeZone,
   forWhom,
+  type HistoryEntry,
+  type Occurrence,
+  occurrencesToShow,
   type Placed,
   TODAY_GROUP_LABELS,
   TODAY_GROUPS,
@@ -18,17 +22,16 @@ import { Pill, Tick } from "@/components/pill";
 import { useToast } from "@/components/toast";
 import type { Household, Member } from "@/features/households/queries";
 import { useNow } from "@/lib/use-minute";
-import { setDone } from "./actions";
+import { resolveOne, setDone, undoOne } from "./actions";
 import type { Reminder } from "./queries";
 import { lastHousehold, ReminderEditor, rememberHousehold } from "./reminder-editor";
 
-type Change = { id: string; doneAt: string | null; by: string };
+type Item = Occurrence<Reminder>;
+type Change = { key: string; doneAt: string | null };
 
-/** Shows a tick straight away, while the database records it. */
-function applyChange(reminders: Reminder[], change: Change): Reminder[] {
-  return reminders.map((r) =>
-    r.id === change.id ? { ...r, doneAt: change.doneAt, doneBy: change.doneAt ? change.by : null } : r,
-  );
+/** Shows a tick (or takes it away) straight away, while the database records it. */
+function applyChange(done: Record<string, string | null>, change: Change): Record<string, string | null> {
+  return { ...done, [change.key]: change.doneAt };
 }
 
 /** Today: everything that needs doing, grouped by urgency in tile design C (D-060, D-072). */
@@ -37,17 +40,19 @@ export function TodayView({
   firstName,
   households,
   reminders,
+  history,
 }: {
   personId: string;
   firstName: string;
   households: Household[];
   reminders: Reminder[];
+  history: Record<string, HistoryEntry[]>;
 }) {
   const now = useNow();
   const toast = useToast();
-  const [shown, change] = useOptimistic(reminders, applyChange);
+  const [overrides, change] = useOptimistic<Record<string, string | null>, Change>({}, applyChange);
   const [, startTransition] = useTransition();
-  const [editing, setEditing] = useState<{ reminder: Reminder | null } | null>(null);
+  const [editing, setEditing] = useState<{ reminder: Reminder | null; item?: Item } | null>(null);
 
   const people = useMemo(() => {
     const map = new Map<string, Member>();
@@ -58,16 +63,30 @@ export function TodayView({
   const several = households.length > 1;
   const alone = households.every((h) => h.members.length === 1);
 
-  const board = useMemo(() => (now ? todayBoard(shown, now, deviceTimeZone()) : null), [shown, now]);
+  const board = useMemo(() => {
+    if (!now) return null;
+    const zone = deviceTimeZone();
+    const items = reminders
+      .flatMap((r) => occurrencesToShow(r, history[r.id] ?? [], now, zone))
+      .map((item) => (item.key in overrides ? { ...item, doneAt: overrides[item.key] } : item));
+    return todayBoard(items, now, zone);
+  }, [reminders, history, overrides, now]);
   const total = board ? TODAY_GROUPS.reduce((sum, g) => sum + board[g].length, 0) : 0;
 
-  function toggleDone(reminder: Reminder) {
-    const done = !reminder.doneAt;
+  function toggleDone(item: Item) {
+    const r = item.reminder;
+    const done = !item.doneAt;
     startTransition(async () => {
-      change({ id: reminder.id, doneAt: done ? new Date().toISOString() : null, by: personId });
-      const outcome = await setDone(reminder.id, done);
+      change({ key: item.key, doneAt: done ? new Date().toISOString() : null });
+      const outcome = !r.repeat
+        ? await setDone(r.id, done)
+        : done
+          ? await resolveOne(r.id, item.dueDate ?? "", "done", deviceTimeZone())
+          : item.historyId
+            ? await undoOne(item.historyId)
+            : { ok: true as const };
       if (!outcome.ok) toast(outcome.message, "problem");
-      else toast(done ? `Done: ${reminder.title}` : `Not done yet: ${reminder.title}`);
+      else toast(done ? `Done: ${r.title}` : `Not done yet: ${r.title}`);
     });
   }
 
@@ -76,15 +95,15 @@ export function TodayView({
     toast(message);
   }
 
-  const tile = (placed: Placed<Reminder>) => (
+  const tile = (placed: Placed<Item>) => (
     <ReminderTile
-      key={placed.reminder.id}
+      key={placed.reminder.key}
       placed={placed}
       people={people}
       personId={personId}
-      householdName={several ? householdName.get(placed.reminder.householdId) : undefined}
+      householdName={several ? householdName.get(placed.reminder.reminder.householdId) : undefined}
       onToggle={() => toggleDone(placed.reminder)}
-      onOpen={() => setEditing({ reminder: placed.reminder })}
+      onOpen={() => setEditing({ reminder: placed.reminder.reminder, item: placed.reminder })}
     />
   );
 
@@ -151,6 +170,8 @@ export function TodayView({
       {editing ? (
         <ReminderEditor
           reminder={editing.reminder}
+          occurrence={editing.item && editing.reminder?.repeat ? editing.item : null}
+          history={editing.reminder ? (history[editing.reminder.id] ?? []) : []}
           households={households}
           personId={personId}
           defaultHouseholdId={lastHousehold(households)}
@@ -188,14 +209,17 @@ function Count({ n }: { n: number }) {
 }
 
 function ReminderTile({
-  placed: { reminder: r, status },
+  placed: {
+    reminder: { reminder: r },
+    status,
+  },
   people,
   personId,
   householdName,
   onToggle,
   onOpen,
 }: {
-  placed: Placed<Reminder>;
+  placed: Placed<Item>;
   people: Map<string, Member>;
   personId: string;
   householdName?: string;
@@ -206,6 +230,7 @@ function ReminderTile({
   const done = status.state === "done";
   const meta = [
     category(r.category).label,
+    r.repeat ? describeRepeat(r.repeat) : null,
     householdName,
     forWhom(r.createdBy, r.assigneeId, personId, (id) => {
       const member = people.get(id);

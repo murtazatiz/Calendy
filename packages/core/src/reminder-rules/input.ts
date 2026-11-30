@@ -2,6 +2,7 @@
 // before it goes to the database (which checks it again).
 
 import { category, isCategory, type CategoryId } from "./categories";
+import { defaultRepeatKind, isRepeatKind, isRepeatUnit, REPEAT_EVERY_MAX, type RepeatKind, type RepeatUnit } from "./repeats";
 
 export const TITLE_MAX = 140;
 export const NOTES_MAX = 2000;
@@ -18,6 +19,11 @@ export interface ReminderDraft {
   householdId: string;
   assigneeId: string;
   isPrivate: boolean;
+  /** Repeats (issue #9). */
+  repeats: boolean;
+  repeatEvery: number;
+  repeatUnit: string;
+  repeatKind: string;
 }
 
 export interface CleanReminder {
@@ -30,6 +36,9 @@ export interface CleanReminder {
   household_id: string;
   assignee_id: string;
   is_private: boolean;
+  repeat_kind: RepeatKind | null;
+  repeat_every: number | null;
+  repeat_unit: RepeatUnit | null;
 }
 
 export type DraftCheck = { ok: true; value: CleanReminder } | { ok: false; field: keyof ReminderDraft; message: string };
@@ -46,6 +55,10 @@ export function newDraft(householdId: string, personId: string, cat: CategoryId 
     householdId,
     assigneeId: personId,
     isPrivate: false,
+    repeats: false,
+    repeatEvery: 1,
+    repeatUnit: cat === "servicing" ? "month" : "week",
+    repeatKind: defaultRepeatKind(cat),
   };
 }
 
@@ -65,6 +78,15 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
 
   const notes = draft.notes.trim();
   if (notes.length > NOTES_MAX) return { ok: false, field: "notes", message: `Keep notes under ${NOTES_MAX} characters.` };
+  if (draft.repeats) {
+    if (!dueDate) return { ok: false, field: "dueDate", message: "Pick the first date it’s due, so the repeats can follow." };
+    if (!Number.isInteger(draft.repeatEvery) || draft.repeatEvery < 1 || draft.repeatEvery > REPEAT_EVERY_MAX) {
+      return { ok: false, field: "repeatEvery", message: "Repeat every 1 to 999." };
+    }
+    if (!isRepeatUnit(draft.repeatUnit) || !isRepeatKind(draft.repeatKind)) {
+      return { ok: false, field: "repeatUnit", message: "Pick how often it repeats." };
+    }
+  }
   if (!draft.householdId) return { ok: false, field: "householdId", message: "Pick a Household." };
   if (!draft.assigneeId) return { ok: false, field: "assigneeId", message: "Pick who it’s for." };
 
@@ -80,6 +102,9 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
       household_id: draft.householdId,
       assignee_id: draft.assigneeId,
       is_private: draft.isPrivate,
+      repeat_kind: draft.repeats && isRepeatKind(draft.repeatKind) ? draft.repeatKind : null,
+      repeat_every: draft.repeats ? draft.repeatEvery : null,
+      repeat_unit: draft.repeats && isRepeatUnit(draft.repeatUnit) ? draft.repeatUnit : null,
     },
   };
 }

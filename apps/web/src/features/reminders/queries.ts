@@ -1,5 +1,5 @@
 import "server-only";
-import { type CategoryId, isCategory } from "@calendy/core";
+import { type CategoryId, type HistoryEntry, isCategory, isOutcome, isRepeatKind, isRepeatUnit, type Repeat } from "@calendy/core";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,45 +13,99 @@ export interface Reminder {
   notes: string | null;
   category: CategoryId;
   important: boolean;
+  /** For a repeating Reminder, its earliest occurrence not yet Done, Skipped or Missed. */
   dueDate: string | null;
   dueTime: string | null;
   doneAt: string | null;
   doneBy: string | null;
+  repeat: Repeat | null;
+  repeatAnchor: string | null;
+}
+
+export const REMINDER_COLUMNS =
+  "id, household_id, created_by, assignee_id, is_private, title, notes, category, important, due_date, due_time, done_at, done_by, repeat_kind, repeat_every, repeat_unit, repeat_anchor";
+
+type Row = {
+  id: string;
+  household_id: string;
+  created_by: string | null;
+  assignee_id: string | null;
+  is_private: boolean;
+  title: string;
+  notes: string | null;
+  category: string;
+  important: boolean;
+  due_date: string | null;
+  due_time: string | null;
+  done_at: string | null;
+  done_by: string | null;
+  repeat_kind: string | null;
+  repeat_every: number | null;
+  repeat_unit: string | null;
+  repeat_anchor: string | null;
+};
+
+export function toReminder(r: Row): Reminder | null {
+  if (!isCategory(r.category)) return null;
+  const repeat =
+    isRepeatKind(r.repeat_kind) && isRepeatUnit(r.repeat_unit) && r.repeat_every
+      ? { kind: r.repeat_kind, every: r.repeat_every, unit: r.repeat_unit }
+      : null;
+  return {
+    id: r.id,
+    householdId: r.household_id,
+    createdBy: r.created_by,
+    assigneeId: r.assignee_id,
+    isPrivate: r.is_private,
+    title: r.title,
+    notes: r.notes,
+    category: r.category,
+    important: r.important,
+    dueDate: r.due_date,
+    dueTime: r.due_time,
+    doneAt: r.done_at,
+    doneBy: r.done_by,
+    repeat,
+    repeatAnchor: r.repeat_anchor,
+  };
+}
+
+export function toHistory(h: {
+  id: string | null;
+  due_date: string | null;
+  due_time: string | null;
+  outcome: string | null;
+  at: string | null;
+  by: string | null;
+}): HistoryEntry | null {
+  if (!h.id || !h.due_date || !h.at || !isOutcome(h.outcome)) return null;
+  return { id: h.id, dueDate: h.due_date, dueTime: h.due_time, outcome: h.outcome, at: h.at, by: h.by };
+}
+
+export interface TodayData {
+  reminders: Reminder[];
+  /** Recent and out-of-order history of repeating Reminders, by Reminder. */
+  history: Record<string, HistoryEntry[]>;
 }
 
 /**
  * The Reminders the signed-in person can see (the database applies the visibility rule),
- * leaving out those done more than two days ago: Today shows only what was done today.
+ * leaving out one-offs done more than two days ago, plus the history Today needs.
  */
-export async function getReminders(): Promise<Reminder[]> {
+export async function getToday(): Promise<TodayData> {
   await connection();
   const since = new Date(Date.now() - 2 * 86_400_000).toISOString();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("reminders")
-    .select("id, household_id, created_by, assignee_id, is_private, title, notes, category, important, due_date, due_time, done_at, done_by")
-    .or(`done_at.is.null,done_at.gte."${since}"`)
-    .order("created_at");
+  const [{ data, error }, { data: historyRows, error: historyError }] = await Promise.all([
+    supabase.from("reminders").select(REMINDER_COLUMNS).or(`done_at.is.null,done_at.gte."${since}"`).order("created_at"),
+    supabase.from("current_history").select("id, reminder_id, due_date, due_time, outcome, at, by"),
+  ]);
   if (error) throw error;
-  return data.flatMap((r) =>
-    isCategory(r.category)
-      ? [
-          {
-            id: r.id,
-            householdId: r.household_id,
-            createdBy: r.created_by,
-            assigneeId: r.assignee_id,
-            isPrivate: r.is_private,
-            title: r.title,
-            notes: r.notes,
-            category: r.category,
-            important: r.important,
-            dueDate: r.due_date,
-            dueTime: r.due_time,
-            doneAt: r.done_at,
-            doneBy: r.done_by,
-          },
-        ]
-      : [],
-  );
+  if (historyError) throw historyError;
+  const history: Record<string, HistoryEntry[]> = {};
+  for (const row of historyRows) {
+    const entry = toHistory(row);
+    if (entry && row.reminder_id) (history[row.reminder_id] ??= []).push(entry);
+  }
+  return { reminders: data.flatMap((r) => toReminder(r) ?? []), history };
 }
