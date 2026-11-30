@@ -86,7 +86,7 @@ export function Everyday() {
         <FeatureCard
           number="03"
           label="Families"
-          title="Two homes. One Household."
+          title="Two homes, two Households."
           wide
           text={
             <>

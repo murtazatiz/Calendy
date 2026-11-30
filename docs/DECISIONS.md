@@ -57,6 +57,7 @@ The owner's words, unedited:
   - small live demos: Today with Household filters and working notification buttons; the template's AI chat card turned into a bill-reading Suggestion with a Claude / ChatGPT / Gemini switcher; Household tabs; My Stuff search; and Alert switches
 
   None of the template's own content, logos, fonts or video is used (all of it is hosted on jiro's servers). Motion switches off for people who ask their device for less motion.
+- **D-090 · 2026-11-30 · owner's decision** · The homepage's Families heading reads "Two homes, two Households.", matching its card and D-062 (people can belong to several Households). The rest of the homepage keeps the owner's Framer wording.
 
 ### Households and people
 
@@ -186,6 +187,5 @@ The owner's words, unedited:
 
 The requirements interview finished on 2026-11-29 after eight rounds, and the PRD is in `docs/PRD.md`. Still open:
 
-1. Homepage wording: the Families heading says "Two homes. One Household.", but its card shows two Households (Home and Parents), and D-062 lets people belong to several. Keep it, or change it to e.g. "Two homes, two Households."?
-2. The Android app ID, needed in #3: the permanent identifier Google Play uses (e.g. `app.calendy`). It can never change after the first release, so pick one that survives a rename (D-027).
-3. Privacy and Terms pages: the Framer footer links to them, but they don't exist yet. Google Play needs a privacy policy (#30). For now the footer links to the homepage's Privacy section.
+1. The Android app ID, needed in #3: the permanent identifier Google Play uses (e.g. `app.calendy`). It can never change after the first release, so pick one that survives a rename (D-027).
+2. Privacy and Terms pages: the Framer footer links to them, but they don't exist yet. Google Play needs a privacy policy (#30). For now the footer links to the homepage's Privacy section.
