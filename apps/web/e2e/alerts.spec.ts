@@ -100,3 +100,44 @@ test("notification permission is asked for only after a tap", async ({ page }) =
   await expect(card.getByRole("alert")).toContainText("blocking Calendy’s notifications");
   expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(1);
 });
+
+// Issue #15: the Morning summary, quiet hours, and their settings.
+
+test("the Morning summary lists my day at 8 am; quiet hours hold Alerts until morning", async ({ page }) => {
+  const sam = newPerson("sam");
+  await signInWithCode(page, sam.email);
+  await setUpPerson(page, "Sam", sam.username);
+  const todayTitle = `Pick up keys ${sam.username}`;
+  await addReminder(page, { title: todayTitle, date: dayFromToday(0) });
+  const id = await reminderIdOf(todayTitle);
+
+  // 8 am in India is 2:30 UTC.
+  const summary = await runAlerts(`${dayFromToday(0)}T02:30:30Z`, id);
+  expect(summary).toEqual([expect.objectContaining({ username: sam.username, title: "Good morning", body: `1 for today: ${todayTitle}` })]);
+  expect(await runAlerts(`${dayFromToday(0)}T02:31:00Z`, id)).toEqual([]);
+
+  // A bill due in 3 days at 11 pm: its "3 days before" Alert falls at 11 pm tonight, in quiet
+  // hours, so it waits until 7 am tomorrow.
+  const billTitle = `Card bill ${sam.username}`;
+  await addReminder(page, { title: billTitle, category: "Bill", date: dayFromToday(3), time: "23:00" });
+  const bill = await reminderIdOf(billTitle);
+  expect((await runAlerts(`${dayFromToday(0)}T17:30:30Z`, bill)).filter((a) => a.title === billTitle)).toEqual([]);
+  expect((await runAlerts(`${dayFromToday(1)}T01:30:30Z`, bill)).filter((a) => a.title === billTitle)).toEqual([
+    expect.objectContaining({ body: "Due in 3 days, 11:00 pm" }),
+  ]);
+});
+
+test("summary and quiet-hour settings are saved", async ({ page }) => {
+  const pat = newPerson("pat");
+  await signInWithCode(page, pat.email);
+  await setUpPerson(page, "Pat", pat.username);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByLabel("Summary time").fill("07:15");
+  await page.getByLabel("Hold Alerts overnight").uncheck();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Summary time")).toHaveValue("07:15");
+  await expect(page.getByLabel("Hold Alerts overnight")).not.toBeChecked();
+  await expect(page.getByLabel("Quiet from")).toBeDisabled();
+});

@@ -2,8 +2,8 @@
 // The server runs this every minute; each Alert has a key so it is sent exactly once.
 
 import { category, type CategoryId } from "./categories";
-import { addDays, fixedDatesBetween, type HistoryEntry, type SeriesFacts } from "./repeats";
-import { daysBetween, formatTime, isoDate } from "./status";
+import { addDays, fixedDatesBetween, type HistoryEntry, occurrencesToShow, type SeriesFacts } from "./repeats";
+import { daysBetween, formatTime, isoDate, reminderStatus } from "./status";
 import { localDateIn } from "./today";
 
 /** When a Category's Alerts go off, relative to the due date (D-040). */
@@ -92,14 +92,61 @@ function openOccurrences(r: AlertReminder, history: readonly HistoryEntry[], fro
   return fixedDatesBetween(r.repeatAnchor ?? r.dueDate, r.repeat, start, untilDate, 400).filter((d) => !resolved.has(d));
 }
 
+/** A person's Alert settings (issue #15, D-041). Times are "HH:MM", local. */
+export interface AlertSettings {
+  timeZone: string;
+  summaryOn: boolean;
+  summaryTime: string;
+  quietOn: boolean;
+  quietStart: string;
+  quietEnd: string;
+}
+
+export const DEFAULT_ALERT_SETTINGS: Omit<AlertSettings, "timeZone"> = {
+  summaryOn: true,
+  summaryTime: "08:00",
+  quietOn: true,
+  quietStart: "22:00",
+  quietEnd: "07:00",
+};
+
+function minutes(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/** Whether a local time of day falls inside quiet hours (which may run past midnight). */
+export function inQuietHours(time: string, s: Pick<AlertSettings, "quietOn" | "quietStart" | "quietEnd">): boolean {
+  if (!s.quietOn) return false;
+  const t = minutes(time);
+  const start = minutes(s.quietStart);
+  const end = minutes(s.quietEnd);
+  return start <= end ? t >= start && t < end : t >= start || t < end;
+}
+
 /**
- * The Alerts due after `from` and up to `until`, for every Reminder given. `zones` holds each
- * person's time zone, so an 8 am Alert is 8 am wherever they are (D-026).
+ * When an Alert actually goes off: during quiet hours it waits until they end, except
+ * medicines and Alerts at a time the person chose inside quiet hours (D-041).
+ */
+export function afterQuietHours(fireAt: Date, settings: AlertSettings, exempt: boolean): Date {
+  if (exempt || !settings.quietOn) return fireAt;
+  const local = new Intl.DateTimeFormat("en-GB", { timeZone: settings.timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(fireAt);
+  if (!inQuietHours(local, settings)) return fireAt;
+  const day = isoDate(localDateIn(fireAt, settings.timeZone));
+  // Quiet hours end today if we're in the small hours, otherwise tomorrow morning.
+  const endsToday = minutes(local) < minutes(settings.quietEnd);
+  return zonedTime(endsToday ? day : addDays(day, 1), settings.quietEnd, settings.timeZone);
+}
+
+/**
+ * The Alerts due after `from` and up to `until`, for every Reminder given. `people` holds each
+ * person's settings, so an 8 am Alert is 8 am wherever they are (D-026) and quiet hours hold
+ * Alerts until morning (D-041).
  */
 export function alertsBetween(
   reminders: readonly AlertReminder[],
   history: Readonly<Record<string, readonly HistoryEntry[]>>,
-  zones: ReadonlyMap<string, string>,
+  people: ReadonlyMap<string, string | AlertSettings>,
   from: Date,
   until: Date,
   fallbackZone = "Asia/Kolkata",
@@ -109,13 +156,19 @@ export function alertsBetween(
     const offsets = DEFAULT_ALERTS[r.category];
     const followUp = category(r.category).whenNotDone === "overdue";
     for (const personId of alertRecipients(r)) {
-      const zone = zones.get(personId) ?? fallbackZone;
+      const known = people.get(personId);
+      const settings: AlertSettings =
+        typeof known === "object" ? known : { ...DEFAULT_ALERT_SETTINGS, quietOn: false, timeZone: known ?? fallbackZone };
+      const zone = settings.timeZone;
       // Occurrences up to 31 days ahead (the earliest Alert is 30 days before), and a couple back for follow-ups.
       const fromDate = addDays(isoDate(localDateIn(from, zone)), -2);
       const untilDate = addDays(isoDate(localDateIn(until, zone)), 31);
       for (const occurrence of openOccurrences(r, history[r.id] ?? [], fromDate, untilDate)) {
         const time = r.dueTime ? r.dueTime.slice(0, 5) : null;
-        const push = (alert: string, fireAt: Date, body: string) => {
+        // A time the person chose inside quiet hours goes through at that time (D-041).
+        const chosenQuietTime = time !== null && inQuietHours(time, settings);
+        const push = (alert: string, planned: Date, body: string, atChosenTime = false) => {
+          const fireAt = afterQuietHours(planned, settings, r.category === "medicine" || (atChosenTime && chosenQuietTime));
           if (fireAt > from && fireAt <= until) {
             due.push({ key: `${r.id}:${occurrence}:${alert}:${personId}`, reminderId: r.id, occurrence, personId, fireAt, title: r.title, body });
           }
@@ -129,7 +182,7 @@ export function alertsBetween(
             const day = addDays(occurrence, -offset.days);
             const at = zonedTime(day, time ?? DEFAULT_ALERT_TIME, zone);
             const body = r.category === "medicine" ? `Time to take it${time ? ` (${formatTime(time)})` : ""}` : whenText(occurrence, day, time);
-            push(`d${offset.days}`, at, body);
+            push(`d${offset.days}`, at, body, offset.days === 0 && time !== null);
           }
         }
         // The day after something becomes Overdue, one follow-up (D-020).
@@ -157,4 +210,54 @@ export function snoozeUntil(choice: SnoozeChoice, now: Date, timeZone: string): 
   if (choice === "15m") return new Date(now.getTime() + 15 * 60_000);
   if (choice === "1h") return new Date(now.getTime() + 60 * 60_000);
   return zonedTime(addDays(isoDate(localDateIn(now, timeZone)), 1), "08:00", timeZone);
+}
+
+/* ---------- the Morning summary (D-041, D-056) ---------- */
+
+export interface SummaryItem {
+  title: string;
+  /** Late (Overdue, Carried over or Missed) rather than simply due today. */
+  late: boolean;
+}
+
+/** The summary's words: e.g. "4 for today, 1 needs attention: Electricity bill, …". Null on an empty day. */
+export function summaryText(items: readonly SummaryItem[]): { title: string; body: string } | null {
+  if (items.length === 0) return null;
+  const late = items.filter((i) => i.late).length;
+  const today = items.length - late;
+  const parts = [
+    today ? `${today} for today` : null,
+    late ? `${late} ${late === 1 ? "needs" : "need"} attention` : null,
+  ].filter(Boolean);
+  const names = [...items].sort((a, b) => Number(b.late) - Number(a.late)).map((i) => i.title);
+  const shown = names.slice(0, 4).join(", ") + (names.length > 4 ? `, and ${names.length - 4} more` : "");
+  return { title: "Good morning", body: `${parts.join(", ")}: ${shown}` };
+}
+
+/** When a person's Morning summary goes off on their local `date`. */
+export function summaryTime(date: string, settings: AlertSettings): Date {
+  return zonedTime(date, settings.summaryTime, settings.timeZone);
+}
+
+/**
+ * What goes in a person's Morning summary: the Reminders they created or are assigned (D-056)
+ * that are due today or late, and not done.
+ */
+export function summaryItemsFor(
+  personId: string,
+  reminders: readonly AlertReminder[],
+  history: Readonly<Record<string, readonly HistoryEntry[]>>,
+  now: Date,
+  timeZone: string,
+): SummaryItem[] {
+  return reminders
+    .filter((r) => r.createdBy === personId || r.assigneeId === personId)
+    .flatMap((r) => occurrencesToShow(r, history[r.id] ?? [], now, timeZone))
+    .flatMap((o): SummaryItem[] => {
+      if (o.doneAt) return [];
+      const status = reminderStatus(o, now, timeZone);
+      if (status.group === "needs") return [{ title: o.title, late: true }];
+      if (status.state === "today") return [{ title: o.title, late: false }];
+      return [];
+    });
 }

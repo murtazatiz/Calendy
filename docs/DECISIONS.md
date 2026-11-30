@@ -152,6 +152,7 @@ The owner's words, unedited:
   | To-do | On the day | Carries over |
 
 - **D-041 · 2026-11-29** · A **Morning summary** Alert at 8 am lists the day's Reminders. Quiet hours run from 10 pm to 7 am: Alerts wait until morning, except medicines and anything the user deliberately set for a time in that window. Both times are adjustable, and both can be turned off.
+- **D-108 · 2026-12-01 · Claude's choices while building #15** · The Morning summary lists what the person created or was given that's due today or late, late things first, in one line ("2 for today, 1 needs attention: …"); on a day with nothing, no summary is sent. During quiet hours, an Alert waits until they end; a medicine, or the on-the-day Alert of something the person timed inside quiet hours, goes through at its time, while that Reminder's earlier Alerts (days before) still wait. Both settings live in Settings under "When Alerts arrive". (The owner can change any of this.)
 - **D-042 · 2026-11-29** · Medicines can optionally track **Stock**: the user enters how many doses they have, each dose marked Done counts one down, and a reorder Alert goes off when about 5 days' supply is left. A medicine can have a **Course** (e.g. "for 10 days", often read from a prescription), after which its Reminder ends.
 
 ### Views

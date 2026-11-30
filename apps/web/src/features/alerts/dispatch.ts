@@ -2,11 +2,15 @@ import "server-only";
 import {
   addDays,
   type AlertReminder,
+  type AlertSettings,
   alertsBetween,
   type DueAlert,
   type HistoryEntry,
   isoDate,
   localDateIn,
+  summaryItemsFor,
+  summaryText,
+  summaryTime,
 } from "@calendy/core";
 import webPush from "web-push";
 import { REMINDER_COLUMNS, toHistory, toReminder } from "@/features/reminders/queries";
@@ -53,12 +57,13 @@ export async function sendDueAlerts(now: Date, sender: Sender, only?: string): P
   const from = new Date(now.getTime() - LOOK_BACK_MS);
   const day = isoDate(localDateIn(now, "UTC"));
 
-  // Reminders whose Alerts could be due: repeats, and one-offs not done within a month or so.
+  // Reminders whose Alerts could be due, or that belong in a Morning summary: repeats, and
+  // one-offs not done that are due within the next month or are already late.
   let query = db
     .from("reminders")
     .select(REMINDER_COLUMNS)
     .not("due_date", "is", null)
-    .or(`repeat_kind.not.is.null,and(done_at.is.null,due_date.gte.${addDays(day, -3)},due_date.lte.${addDays(day, 32)})`);
+    .or(`repeat_kind.not.is.null,and(done_at.is.null,due_date.lte.${addDays(day, 32)})`);
   if (only) query = query.eq("id", only);
   const { data: rows, error } = await query;
   if (error) throw error;
@@ -96,13 +101,42 @@ export async function sendDueAlerts(now: Date, sender: Sender, only?: string): P
     ...reminders.flatMap((r) => [r.createdBy, r.assigneeId].filter((p): p is string => Boolean(p))),
     ...snoozes.map((s) => s.person_id),
   ]);
-  const { data: profiles, error: profileError } = await db.from("profiles").select("id, username, time_zone").in("id", [...people]);
+  const { data: profiles, error: profileError } = await db
+    .from("profiles")
+    .select("id, username, time_zone, summary_on, summary_time, quiet_on, quiet_start, quiet_end")
+    .in("id", [...people]);
   if (profileError) throw profileError;
-  const zones = new Map(profiles.map((p) => [p.id, p.time_zone]));
+  const settings = new Map<string, AlertSettings>(
+    profiles.map((p) => [
+      p.id,
+      {
+        timeZone: p.time_zone,
+        summaryOn: p.summary_on,
+        summaryTime: p.summary_time.slice(0, 5),
+        quietOn: p.quiet_on,
+        quietStart: p.quiet_start.slice(0, 5),
+        quietEnd: p.quiet_end.slice(0, 5),
+      },
+    ]),
+  );
   const usernames = new Map(profiles.map((p) => [p.id, p.username]));
 
+  // Morning summaries whose time fell in this run (D-041): one per person per local day.
+  const summaries: DueAlert[] = [];
+  for (const [personId, s] of settings) {
+    if (!s.summaryOn) continue;
+    const date = isoDate(localDateIn(now, s.timeZone));
+    for (const d of [addDays(date, -1), date]) {
+      const at = summaryTime(d, s);
+      if (at <= from || at > now) continue;
+      const text = summaryText(summaryItemsFor(personId, reminders, history, at, s.timeZone));
+      if (text) summaries.push({ key: `summary:${personId}:${d}`, reminderId: "", occurrence: "", personId, fireAt: at, ...text });
+    }
+  }
+
   const due: DueAlert[] = [
-    ...alertsBetween(reminders, history, zones, from, now),
+    ...summaries,
+    ...alertsBetween(reminders, history, settings, from, now),
     ...snoozes.map((s) => ({
       key: `snooze:${s.id}`,
       reminderId: s.reminder_id,
@@ -119,7 +153,7 @@ export async function sendDueAlerts(now: Date, sender: Sender, only?: string): P
   const { data: claimed, error: claimError } = await db
     .from("alert_log")
     .upsert(
-      due.map((a) => ({ key: a.key, reminder_id: a.reminderId, person_id: a.personId, fire_at: a.fireAt.toISOString() })),
+      due.map((a) => ({ key: a.key, reminder_id: a.reminderId || null, person_id: a.personId, fire_at: a.fireAt.toISOString() })),
       { onConflict: "key", ignoreDuplicates: true },
     )
     .select("key");
@@ -140,7 +174,7 @@ export async function sendDueAlerts(now: Date, sender: Sender, only?: string): P
       title: alert.title,
       body: alert.body,
       tag: alert.key,
-      reminderId: alert.reminderId,
+      reminderId: alert.reminderId || null,
       occurrence: alert.occurrence || null,
       url: "/today",
     });

@@ -7,7 +7,9 @@ import { Button } from "@/components/button";
 import { PersonBadge } from "@/components/person-badge";
 import { ViewSkeleton } from "@/components/view-skeleton";
 import { AlertsSetting } from "@/features/alerts/alerts-prompt";
+import { type AlertTimes, AlertTimesSetting } from "@/features/settings/alert-times";
 import { WeekStartSetting } from "@/features/settings/week-start";
+import { createClient } from "@/lib/supabase/server";
 import { getCurrentPerson } from "@/lib/person";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -60,9 +62,32 @@ async function Settings() {
         <AlertsSetting />
       </section>
 
+      <section aria-labelledby="alert-times" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <h2 id="alert-times" className="mb-4 font-display text-2xl font-semibold">
+          When Alerts arrive
+        </h2>
+        <AlertTimesSetting initial={await alertTimes(person.id)} />
+      </section>
+
       <form action="/auth/sign-out" method="post">
         <Button type="submit" variant="quiet" label="Sign out of Calendy" />
       </form>
     </AppShell>
   );
+}
+
+async function alertTimes(personId: string): Promise<AlertTimes> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("summary_on, summary_time, quiet_on, quiet_start, quiet_end")
+    .eq("id", personId)
+    .single();
+  return {
+    summaryOn: data?.summary_on ?? true,
+    summaryTime: data?.summary_time?.slice(0, 5) ?? "08:00",
+    quietOn: data?.quiet_on ?? true,
+    quietStart: data?.quiet_start?.slice(0, 5) ?? "22:00",
+    quietEnd: data?.quiet_end?.slice(0, 5) ?? "07:00",
+  };
 }

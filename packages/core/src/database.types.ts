@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "colour": string,"created_at": string,"id": string,"name": string,"time_zone": string,"updated_at": string,"username": string,"week_start": number
+                    "colour": string,"created_at": string,"id": string,"name": string,"quiet_end": string,"quiet_on": boolean,"quiet_start": string,"summary_on": boolean,"summary_time": string,"time_zone": string,"updated_at": string,"username": string,"week_start": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "colour": string,"created_at"?: string,"id": string,"name": string,"time_zone"?: string,"updated_at"?: string,"username": string,"week_start"?: number
+                    "colour": string,"created_at"?: string,"id": string,"name": string,"quiet_end"?: string,"quiet_on"?: boolean,"quiet_start"?: string,"summary_on"?: boolean,"summary_time"?: string,"time_zone"?: string,"updated_at"?: string,"username": string,"week_start"?: number
                   }
                   Update: {
-                    "colour"?: string,"created_at"?: string,"id"?: string,"name"?: string,"time_zone"?: string,"updated_at"?: string,"username"?: string,"week_start"?: number
+                    "colour"?: string,"created_at"?: string,"id"?: string,"name"?: string,"quiet_end"?: string,"quiet_on"?: boolean,"quiet_start"?: string,"summary_on"?: boolean,"summary_time"?: string,"time_zone"?: string,"updated_at"?: string,"username"?: string,"week_start"?: number
                   }
                   Relationships: [
                     

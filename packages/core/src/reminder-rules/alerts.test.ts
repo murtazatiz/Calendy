@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { type AlertReminder, alertRecipients, alertsBetween, snoozeUntil, zonedTime } from "./alerts";
+import {
+  type AlertReminder,
+  type AlertSettings,
+  alertRecipients,
+  alertsBetween,
+  DEFAULT_ALERT_SETTINGS,
+  inQuietHours,
+  snoozeUntil,
+  summaryItemsFor,
+  summaryText,
+  summaryTime,
+  zonedTime,
+} from "./alerts";
 import { category, type CategoryId } from "./categories";
 
 const zones = new Map([
@@ -134,5 +146,85 @@ describe("Snooze", () => {
     expect(snoozeUntil("15m", now, "Asia/Kolkata").toISOString()).toBe("2026-12-05T10:15:00.000Z");
     expect(snoozeUntil("1h", now, "Asia/Kolkata").toISOString()).toBe("2026-12-05T11:00:00.000Z");
     expect(snoozeUntil("morning", now, "Asia/Kolkata").toISOString()).toBe("2026-12-06T02:30:00.000Z");
+  });
+});
+
+describe("Quiet hours (D-041)", () => {
+  const india: AlertSettings = { ...DEFAULT_ALERT_SETTINGS, timeZone: "Asia/Kolkata" };
+  const settings = new Map<string, AlertSettings>([["asha", india]]);
+  const run = (rs: AlertReminder[], from: string, until: string) =>
+    alertsBetween(rs, {}, settings, new Date(from), new Date(until)).map((a) => `${a.fireAt.toISOString()} ${a.body}`);
+
+  it("knows when quiet hours are, across midnight", () => {
+    expect(inQuietHours("23:30", india)).toBe(true);
+    expect(inQuietHours("06:59", india)).toBe(true);
+    expect(inQuietHours("07:00", india)).toBe(false);
+    expect(inQuietHours("23:30", { ...india, quietOn: false })).toBe(false);
+  });
+
+  it("holds an Alert that falls in quiet hours until they end at 7 am", () => {
+    const late = reminder({ title: "Pay rent", category: "bill", dueDate: "2026-12-08", dueTime: "05:00" });
+    // 3 days before at 5 am waits until 7 am; on the day, the 5 am the person chose goes through.
+    expect(run([late], "2026-12-04T00:00:00Z", "2026-12-09T00:00:00Z")).toEqual([
+      "2026-12-05T01:30:00.000Z Due in 3 days, 5:00 am",
+      "2026-12-07T23:30:00.000Z Today at 5:00 am",
+    ]);
+  });
+
+  it("lets medicines through at their time", () => {
+    const pill = reminder({ title: "Night tablet", category: "medicine", dueDate: "2026-12-05", dueTime: "23:00" });
+    expect(run([pill], "2026-12-05T00:00:00Z", "2026-12-06T00:00:00Z")).toEqual(["2026-12-05T17:30:00.000Z Time to take it (11:00 pm)"]);
+  });
+
+  it("lets through a time the person chose inside quiet hours, but not the reminders days before it", () => {
+    const flight = reminder({ title: "Airport taxi", category: "todo", dueDate: "2026-12-05", dueTime: "05:30" });
+    expect(run([flight], "2026-12-04T00:00:00Z", "2026-12-06T00:00:00Z")).toEqual(["2026-12-05T00:00:00.000Z Today at 5:30 am"]);
+  });
+});
+
+describe("Travelling (D-026)", () => {
+  it("after a time-zone change, a 9 am Alert is at 9 am local time", () => {
+    const home = new Map<string, AlertSettings>([["asha", { ...DEFAULT_ALERT_SETTINGS, timeZone: "Asia/Kolkata" }]]);
+    const away = new Map<string, AlertSettings>([["asha", { ...DEFAULT_ALERT_SETTINGS, timeZone: "America/New_York" }]]);
+    const r = reminder({ category: "todo" });
+    const at = (people: Map<string, AlertSettings>) =>
+      alertsBetween([r], {}, people, new Date("2026-12-04T00:00:00Z"), new Date("2026-12-06T00:00:00Z"))[0].fireAt.toISOString();
+    expect(at(home)).toBe("2026-12-05T03:30:00.000Z");
+    expect(at(away)).toBe("2026-12-05T14:00:00.000Z");
+  });
+});
+
+describe("The Morning summary (D-041, D-056)", () => {
+  const now = new Date("2026-12-05T02:30:00Z"); // 8 am in India
+  const rs = [
+    reminder({ id: "a", title: "Mine today", createdBy: "asha", assigneeId: "asha", dueDate: "2026-12-05" }),
+    reminder({ id: "b", title: "Given to me", createdBy: "ravi", assigneeId: "asha", dueDate: "2026-12-05" }),
+    reminder({ id: "c", title: "I gave Ravi", createdBy: "asha", assigneeId: "ravi", category: "bill", dueDate: "2026-12-03" }),
+    reminder({ id: "d", title: "Ravi's own", createdBy: "ravi", assigneeId: "ravi", dueDate: "2026-12-05" }),
+    reminder({ id: "e", title: "Next week", createdBy: "asha", assigneeId: "asha", dueDate: "2026-12-12" }),
+    reminder({ id: "f", title: "Already done", createdBy: "asha", assigneeId: "asha", dueDate: "2026-12-05", doneAt: "2026-12-05T01:00:00Z" }),
+  ];
+
+  it("lists exactly what the person created or is assigned, due today or late", () => {
+    expect(summaryItemsFor("asha", rs, {}, now, "Asia/Kolkata")).toEqual([
+      { title: "Mine today", late: false },
+      { title: "Given to me", late: false },
+      { title: "I gave Ravi", late: true },
+    ]);
+  });
+
+  it("reads in a line, and skips empty days", () => {
+    expect(summaryText(summaryItemsFor("asha", rs, {}, now, "Asia/Kolkata"))).toEqual({
+      title: "Good morning",
+      body: "2 for today, 1 needs attention: I gave Ravi, Mine today, Given to me",
+    });
+    expect(summaryText([])).toBeNull();
+  });
+
+  it("goes off at the person's chosen time, local", () => {
+    expect(summaryTime("2026-12-05", { ...DEFAULT_ALERT_SETTINGS, timeZone: "Asia/Kolkata" }).toISOString()).toBe("2026-12-05T02:30:00.000Z");
+    expect(summaryTime("2026-12-05", { ...DEFAULT_ALERT_SETTINGS, summaryTime: "07:15", timeZone: "Europe/London" }).toISOString()).toBe(
+      "2026-12-05T07:15:00.000Z",
+    );
   });
 });
