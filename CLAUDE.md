@@ -12,6 +12,7 @@ The work is split into 29 GitHub issues in `murtazatiz/Calendy`, #2 to #30, each
 
 - `apps/web` is Next.js 16 and `apps/mobile` is Expo SDK 58. Both changed a lot from older versions: read each app's `AGENTS.md` before writing code there, and use the docs it points to rather than memory.
 - The look follows D-088 (the owner's Framer design) and D-089 (the motion). Colours live only in `packages/core/src/tokens.ts`; the web app's motion pieces are in `apps/web/src/components/motion.tsx`.
+- The logo (D-101) is drawn once in `packages/core/src/logo.ts`. `pnpm logo:assets` redraws every icon file from it; `docs/brand/README.md` lists them.
 - `packages/core` holds what both apps share, chiefly the Reminder rules. Put logic there, test it there, and keep the apps thin.
 - `README.md` has the commands. Before calling work done, run `pnpm check`, plus `pnpm test:db` and `pnpm test:e2e` when the database or the web app changed.
 - A new migration must also reach the live database: run `pnpm db:push:live` (D-100) before pushing code that needs it, because every push republishes the web app.

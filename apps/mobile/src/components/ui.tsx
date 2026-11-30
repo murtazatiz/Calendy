@@ -2,6 +2,7 @@ import type { PersonColourId } from "@calendy/core";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -28,9 +29,21 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
+// The logo mark (D-101), drawn from packages/core/src/logo.ts by `pnpm logo:assets`.
+const LOGO_MARK = {
+  light: require("../../assets/images/logo-mark.png"),
+  dark: require("../../assets/images/logo-mark-dark.png"),
+};
+
+/** The logo lockup: the mark standing on the word's baseline, as on the web. */
 export function Wordmark() {
-  const { c } = useTheme();
-  return <Text style={[styles.wordmark, { color: c.ink }]}>Calendy</Text>;
+  const { c, scheme } = useTheme();
+  return (
+    <View style={styles.wordmarkRow} accessible accessibilityLabel="Calendy">
+      <Image source={LOGO_MARK[scheme]} style={styles.wordmarkMark} />
+      <Text style={[styles.wordmark, { color: c.ink }]}>Calendy</Text>
+    </View>
+  );
 }
 
 export function Title({ children }: { children: ReactNode }) {
@@ -140,6 +153,8 @@ export function PersonBadge({ name, colour, size = 32 }: { name: string; colour:
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 20, paddingVertical: 16, gap: 24 },
+  wordmarkRow: { flexDirection: "row", alignItems: "baseline" },
+  wordmarkMark: { width: 19, height: 19, marginRight: 5.5 },
   wordmark: { fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.5 },
   title: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.8 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 },

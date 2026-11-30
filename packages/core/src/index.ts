@@ -1,4 +1,5 @@
 export * from "./households";
+export * from "./logo";
 export * from "./people";
 export * from "./reminder-rules/categories";
 export * from "./reminder-rules/input";
