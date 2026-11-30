@@ -1,15 +1,9 @@
 "use server";
 
-import {
-  type CleanReminder,
-  checkDraft,
-  deviceTimeZone,
-  type ReminderDraft,
-  resolveOccurrence,
-} from "@calendy/core";
+import { type CleanReminder, checkDraft, deviceTimeZone, type ReminderDraft, type SnoozeChoice } from "@calendy/core";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { REMINDER_COLUMNS, toHistory, toReminder } from "./queries";
+import { resolveOccurrenceAs, snoozeAs } from "./operations";
 
 // Reminder actions (issues #6, #7 and #9). The database checks who may do what (and stamps
 // who did something, and when); these explain any refusal in plain words.
@@ -18,7 +12,6 @@ export type Outcome = { ok: true } | { ok: false; message: string; field?: keyof
 
 const TRY_AGAIN: Outcome = { ok: false, message: "Something went wrong. Check your connection and try again." };
 const GONE: Outcome = { ok: false, message: "This Reminder was deleted, or made Private, by someone else." };
-const CHANGED: Outcome = { ok: false, message: "Someone just changed this Reminder. Have another look and try again." };
 
 /** A time zone name the browser sent, or India's when it isn't one (D-026). */
 function zone(timeZone: string): string {
@@ -87,39 +80,16 @@ export async function resolveOne(
   timeZone: string,
   oneOff: ReminderDraft | null = null,
 ): Promise<Outcome> {
-  const supabase = await createClient();
-  const { data: row, error } = await supabase.from("reminders").select(REMINDER_COLUMNS).eq("id", reminderId).maybeSingle();
-  if (error) return TRY_AGAIN;
-  const reminder = row && toReminder(row);
-  if (!reminder || !reminder.repeat || !reminder.dueDate) return GONE;
+  const result = await resolveOccurrenceAs(await createClient(), reminderId, occurrence, outcome, zone(timeZone), oneOff);
+  if (result.ok) refresh();
+  return result;
+}
 
-  let oneOffRow = null;
-  if (oneOff) {
-    const checked = checkDraft({ ...oneOff, repeats: false });
-    if (!checked.ok) return { ok: false, message: checked.message, field: checked.field };
-    oneOffRow = checked.value;
-  }
-
-  const { data: historyRows, error: historyError } = await supabase
-    .from("reminder_history")
-    .select("id, due_date, due_time, outcome, at, by")
-    .eq("reminder_id", reminderId)
-    .gte("due_date", reminder.dueDate);
-  if (historyError) return TRY_AGAIN;
-  const history = historyRows.flatMap((h) => toHistory(h) ?? []);
-
-  const plan = resolveOccurrence(reminder, history, occurrence, outcome, new Date(), zone(timeZone));
-  const { error: saveError } = await supabase.rpc("resolve_occurrences", {
-    reminder: reminderId,
-    expected_due: reminder.dueDate,
-    entries: plan.entries.map((e) => ({ due_date: e.dueDate, due_time: e.dueTime, outcome: e.outcome })),
-    new_due: plan.newDue,
-    one_off: oneOffRow ? { ...oneOffRow } : undefined,
-  });
-  if (saveError?.code === "P0003") return CHANGED;
-  if (saveError) return TRY_AGAIN;
-  refresh();
-  return { ok: true };
+/** Snoozes an Alert (D-020): it comes back later; the Reminder's date stays as it is. */
+export async function snoozeAlert(reminderId: string, occurrence: string | null, choice: SnoozeChoice, timeZone: string) {
+  const result = await snoozeAs(await createClient(), reminderId, occurrence, choice, zone(timeZone));
+  if (result.ok) refresh();
+  return result;
 }
 
 /** Undoes a Done (or Skip) on a repeating Reminder's occurrence. */

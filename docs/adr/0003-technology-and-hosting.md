@@ -18,7 +18,7 @@ We chose this for two reasons. First, the shared rules mean the web app and the 
 | Reminder rules | One shared TypeScript package | Statuses, Repeats, Carry over, Missed, which Alerts are due and to whom |
 | Database, sign-in, Documents | Supabase, Mumbai region | Row-level security makes the database itself enforce Shared and Private |
 | Alerts on an Android phone | Scheduled on the phone with Android's exact alarms | Fire on the minute without internet; Google Play needs a permissions declaration |
-| Alerts on a computer, and Alerts that depend on what someone else did | Supabase Cron every minute → Edge Function → Web Push (browsers) and Firebase Cloud Messaging (Android) | Every minute uses about 43,200 of the 500,000 free calls a month |
+| Alerts on a computer, and Alerts that depend on what someone else did | Supabase Cron every minute → the web app's own server (a Vercel function) → Web Push (browsers) and Firebase Cloud Messaging (Android) | Every minute is about 43,200 calls a month, well inside both free plans. Changed on 2026-12-01 from a Supabase Edge Function (D-106) |
 | Sign-in link emails, the only email Calendy sends | Resend, as Supabase's mail sender | 100 a day on the free plan |
 | AI (Claude, ChatGPT, Gemini) | Vercel AI SDK on the server; both apps send AI requests through the server, which decrypts the AI key | See ADR 0002 |
 

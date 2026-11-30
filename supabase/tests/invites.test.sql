@@ -26,7 +26,7 @@ set local role authenticated;
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select ok(set_config('test.first', public.create_invite(), true) ~ '^[A-Za-z0-9_-]{24}$', 'The Admin can create an invite link');
 select ok(set_config('test.second', public.create_invite(), true) <> current_setting('test.first'), 'Each link is different');
-select is((select count(*)::int from public.invites), 2, 'The Admin sees their invites');
+select is((select count(*)::int from public.invites where created_by = '11111111-1111-1111-1111-111111111111'), 2, 'The Admin sees their invites');
 select is_empty(
   format('select 1 from public.invites where token_hash = %L', current_setting('test.first')),
   'The link itself is never stored, only its hash'

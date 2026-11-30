@@ -43,6 +43,58 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"alert_log": {
+                  Row: {
+                    "delivered": number,"fire_at": string,"key": string,"person_id": string | null,"reminder_id": string | null,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "delivered"?: number,"fire_at": string,"key": string,"person_id"?: string | null,"reminder_id"?: string | null,"sent_at"?: string
+                  }
+                  Update: {
+                    "delivered"?: number,"fire_at"?: string,"key"?: string,"person_id"?: string | null,"reminder_id"?: string | null,"sent_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "alert_log_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "alert_log_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"alert_snoozes": {
+                  Row: {
+                    "created_at": string,"id": string,"occurrence": string | null,"person_id": string,"reminder_id": string,"until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"occurrence"?: string | null,"person_id"?: string,"reminder_id": string,"until": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"occurrence"?: string | null,"person_id"?: string,"reminder_id"?: string,"until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "alert_snoozes_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "alert_snoozes_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"household_members": {
                   Row: {
                     "household_id": string,"joined_at": string,"person_id": string
@@ -169,17 +221,37 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "colour": string,"created_at": string,"id": string,"name": string,"updated_at": string,"username": string,"week_start": number
+                    "colour": string,"created_at": string,"id": string,"name": string,"time_zone": string,"updated_at": string,"username": string,"week_start": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "colour": string,"created_at"?: string,"id": string,"name": string,"updated_at"?: string,"username": string,"week_start"?: number
+                    "colour": string,"created_at"?: string,"id": string,"name": string,"time_zone"?: string,"updated_at"?: string,"username": string,"week_start"?: number
                   }
                   Update: {
-                    "colour"?: string,"created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string,"username"?: string,"week_start"?: number
+                    "colour"?: string,"created_at"?: string,"id"?: string,"name"?: string,"time_zone"?: string,"updated_at"?: string,"username"?: string,"week_start"?: number
                   }
                   Relationships: [
                     
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"person_id": string,"user_agent": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"person_id"?: string,"user_agent"?: string | null
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"person_id"?: string,"user_agent"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"reminder_history": {
                   Row: {
@@ -271,7 +343,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "answer_household_request":
+            "alerts_tick":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"answer_household_request":
 { Args: { "accept": boolean,"request": string }; Returns: undefined
                            },
 "create_household":
@@ -327,6 +402,9 @@ isOneToOne: false
                            },
 "revoke_invite":
 { Args: { "invite": string }; Returns: undefined
+                           },
+"save_push_subscription":
+{ Args: { "auth": string,"endpoint": string,"p256dh": string,"user_agent": string }; Returns: undefined
                            },
 "shares_household_with":
 { Args: { "person": string }; Returns: boolean

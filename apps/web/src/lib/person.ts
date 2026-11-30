@@ -9,6 +9,8 @@ export interface Profile {
   colour: PersonColourId;
   /** 0 = weeks start on Sunday, 1 = Monday (D-072). */
   weekStart: 0 | 1;
+  /** Where they are, as their browser last said, so Alerts follow local time (D-026). */
+  timeZone: string;
 }
 
 export interface Person {
@@ -32,7 +34,7 @@ export async function getCurrentPerson(): Promise<Person | null> {
   if (!auth.user) return null;
 
   const [{ data: profile }, { data: isAdmin }] = await Promise.all([
-    supabase.from("profiles").select("name, username, colour, week_start").eq("id", auth.user.id).maybeSingle(),
+    supabase.from("profiles").select("name, username, colour, week_start, time_zone").eq("id", auth.user.id).maybeSingle(),
     supabase.rpc("is_admin"),
   ]);
 
@@ -41,7 +43,7 @@ export async function getCurrentPerson(): Promise<Person | null> {
     email: auth.user.email ?? "",
     profile:
       profile && isPersonColour(profile.colour)
-        ? { name: profile.name, username: profile.username, colour: profile.colour, weekStart: profile.week_start === 0 ? 0 : 1 }
+        ? { name: profile.name, username: profile.username, colour: profile.colour, weekStart: profile.week_start === 0 ? 0 : 1, timeZone: profile.time_zone }
         : null,
     isAdmin: isAdmin === true,
   };

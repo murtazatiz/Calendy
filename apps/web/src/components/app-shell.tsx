@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { TimeZoneSync } from "@/features/alerts/time-zone-sync";
 import type { Profile } from "@/lib/person";
 import { PersonBadge } from "./person-badge";
 import { Wordmark } from "./wordmark";
@@ -65,6 +66,7 @@ export function AppShell({
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-6 pt-2 pb-20">{children}</main>
+      <TimeZoneSync current={profile.timeZone} />
     </div>
   );
 }

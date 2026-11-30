@@ -19,6 +19,8 @@ import {
   type ReminderDraft,
   reminderStatus,
   shownName,
+  SNOOZE_CHOICES,
+  type SnoozeChoice,
   TITLE_MAX,
   TODAY_GROUP_LABELS,
 } from "@calendy/core";
@@ -26,7 +28,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, use
 import { fieldClass } from "@/components/auth-shell";
 import { Button } from "@/components/button";
 import type { Household } from "@/features/households/queries";
-import { deleteReminder, resolveOne, saveReminder } from "./actions";
+import { deleteReminder, resolveOne, saveReminder, snoozeAlert } from "./actions";
 import { RepeatHistory } from "./repeat-history";
 import type { Reminder } from "./queries";
 
@@ -157,6 +159,15 @@ export function ReminderEditor({
     });
   }
 
+  function snooze(choice: SnoozeChoice) {
+    if (!reminder) return;
+    startTransition(async () => {
+      const outcome = await snoozeAlert(reminder.id, openOccurrence?.dueDate ?? null, choice, zone);
+      if (!outcome.ok) setProblem(outcome);
+      else finish(`${outcome.message ?? "Snoozed"}: ${reminder.title}`);
+    });
+  }
+
   function saveScoped(scope: "one" | "all") {
     if (!reminder || !openOccurrence?.dueDate) return;
     const date = openOccurrence.dueDate;
@@ -268,6 +279,23 @@ export function ReminderEditor({
             {doneBy ? ` by ${doneBy.id === personId ? "you" : shownName(doneBy)}` : ""} at{" "}
             {new Date(reminder.doneAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}.
           </p>
+        ) : null}
+
+        {reminder && reminder.dueDate && !reminder.doneAt && (!reminder.repeat || openOccurrence) ? (
+          <div role="group" aria-label="Snooze its Alert" className="-mt-1 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-muted">Snooze:</span>
+            {SNOOZE_CHOICES.map((choice) => (
+              <button
+                key={choice.id}
+                type="button"
+                disabled={pending}
+                onClick={() => snooze(choice.id)}
+                className="rounded-full bg-sage/70 px-3 py-1 text-sm font-semibold text-ink hover:bg-sage disabled:opacity-60"
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
         ) : null}
 
         <div className="flex flex-col gap-1.5">

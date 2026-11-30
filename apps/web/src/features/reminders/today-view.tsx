@@ -4,6 +4,7 @@ import { occurrencesToShow, TODAY_GROUPS, todayBoard } from "@calendy/core";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 import { Button } from "@/components/button";
+import { AlertsPrompt } from "@/features/alerts/alerts-prompt";
 import { BoardSkeleton, Count, FilterBar, Group, groupLabel, useViewKit, type ViewData } from "@/features/views/view-kit";
 
 /** Today: everything that needs doing, grouped by urgency in tile design C (D-060, D-072). */
@@ -31,6 +32,7 @@ export function TodayView({ heading, ...data }: ViewData & { heading?: ReactNode
         </div>
       </div>
       <FilterBar households={households} filter={kit.filter} onChange={kit.setFilter} />
+      <AlertsPrompt />
 
       {!board ? (
         <BoardSkeleton />

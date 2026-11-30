@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/button";
 import { PersonBadge } from "@/components/person-badge";
 import { ViewSkeleton } from "@/components/view-skeleton";
+import { AlertsSetting } from "@/features/alerts/alerts-prompt";
 import { WeekStartSetting } from "@/features/settings/week-start";
 import { getCurrentPerson } from "@/lib/person";
 
@@ -50,6 +51,13 @@ async function Settings() {
           Calendar
         </h2>
         <WeekStartSetting weekStart={profile.weekStart} />
+      </section>
+
+      <section aria-labelledby="alerts-settings" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <h2 id="alerts-settings" className="mb-3 font-display text-2xl font-semibold">
+          Alerts on this computer
+        </h2>
+        <AlertsSetting />
       </section>
 
       <form action="/auth/sign-out" method="post">

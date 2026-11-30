@@ -194,3 +194,27 @@ export function dayName(offset: number): string {
   const rest = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
   return `${weekday}, ${rest}`;
 }
+
+/** A Reminder's id, found by its (unique) title. */
+export async function reminderIdOf(title: string): Promise<string> {
+  const rows = (await asService(`reminders?title=eq.${encodeURIComponent(title)}&select=id`)) as { id: string }[];
+  if (rows.length !== 1) throw new Error(`Expected one Reminder called ${title}, found ${rows.length}`);
+  return rows[0].id;
+}
+
+/** Runs the Alert sender as if it were `now`, for one Reminder, with a pretend sender. */
+export async function runAlerts(now: string, reminderId: string): Promise<{ username: string; title: string; body: string }[]> {
+  const res = await fetch(`http://localhost:3000/api/alerts/tick?fake=1&only=${reminderId}&now=${encodeURIComponent(now)}`, {
+    method: "POST",
+    headers: { Authorization: "Bearer local-alerts-secret" },
+  });
+  if (!res.ok) throw new Error(`Alert sender answered ${res.status}`);
+  return ((await res.json()) as { sent: { username: string; title: string; body: string }[] }).sent;
+}
+
+/** Subjects of every email sent to `address`. */
+export async function emailSubjectsTo(address: string): Promise<string[]> {
+  const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`);
+  const body = (await res.json()) as { messages: { Subject: string }[] };
+  return body.messages.map((m) => m.Subject);
+}
