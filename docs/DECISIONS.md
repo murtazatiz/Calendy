@@ -61,6 +61,7 @@ The owner's words, unedited:
 - **D-091 · 2026-11-30 · owner's decision** · Testers sign in with Google. Supabase's free email only sends sign-in codes to the project owner, and emailing everyone else needs Calendy's own web address (domain) and email sender, so email codes for testers wait until there is a domain. The owner can still sign in by email.
 - **D-092 · 2026-11-30 · owner's decision** · Calendy goes online (#3) before the invite-only gate (#4) is built. The owner shares the link only with people they trust, and the invite links are built next.
 - **D-093 · 2026-11-30 · owner's approval** · The owner approved the homepage and sign-in design (#29).
+- **D-094 · 2026-11-30** · Calendy's web app is live at https://calendy-eight.vercel.app, on Vercel's free plan. The Vercel project "calendy" is linked to the GitHub repository, so every push to the default branch republishes it. Its database is the owner's Supabase project "Calendy" (Mumbai, free plan). Sign-ins return to the live address. Keys for both services are stored as network secrets on the owner's cloud environment, never in the repository.
 
 ### Households and people
 

@@ -11,6 +11,10 @@ Everything a family needs to do or remember (medicines, bills, servicing, warran
 | `packages/core` | Shared by both apps: the Reminder rules, Username rules, colours, database types |
 | `supabase` | The database: migrations, access rules, the sign-in email, and database tests |
 
+## Live
+
+The web app is live at https://calendy-eight.vercel.app. Every push to the default branch republishes it on Vercel. Its database and sign-in run on the Supabase project "Calendy" (Mumbai). New database migrations must also be applied there: see `docs/DECISIONS.md` (D-094).
+
 ## Running it on your computer
 
 You need Node.js 22, pnpm 10 and Docker (local Supabase runs in Docker).
