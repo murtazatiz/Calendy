@@ -2,7 +2,7 @@
 
 A life-admin app, as a web app and a native Android app: families sign in and keep track of what they need to do or remember (medicines, bills, appliance servicing, warranties) and of the things they own. AI reads uploaded bills, documents and links and proposes reminders, using each user's own AI key.
 
-**Status: building.** Done: #2 (skeleton) and #29 (homepage and sign-in design). #3 (go live) is underway: the web app is live at https://calendy-eight.vercel.app (D-094); Google sign-in and the Android test build are still to come. Next after that: #4 (invite links).
+**Status: building.** Done: #2 (skeleton) and #29 (homepage and sign-in design). #3 (go live) is underway: the web app is live at https://calendy-eight.vercel.app (D-094); Google sign-in works there (D-095); the Android test build is still to come. Next after that: #4 (invite links).
 
 ## Build tasks
 
