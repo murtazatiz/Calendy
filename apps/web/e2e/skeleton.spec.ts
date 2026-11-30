@@ -111,3 +111,19 @@ test("one person can stay signed in on two devices at once", async ({ browser })
   await phone.context().close();
   await laptop.close();
 });
+
+test("Continue with Google hands over to Google through Calendy's sign-in service", async ({ page }) => {
+  await page.goto("/sign-in");
+  const handover = page.waitForRequest((r) => r.url().includes("/auth/v1/authorize?provider=google"));
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  const request = await handover;
+  expect(new URL(request.url()).searchParams.get("redirect_to")).toMatch(/\/auth\/callback\?next=\/today$/);
+});
+
+test("the return page explains a missing or cancelled sign-in", async ({ page }) => {
+  await page.goto("/auth/callback");
+  await expect(page).toHaveURL(/\/sign-in\?link=expired$/);
+  await page.goto("/auth/callback?error=access_denied");
+  await expect(page).toHaveURL(/\/sign-in\?google=failed$/);
+  await expect(page.locator('p[role="alert"]')).toHaveText("Google sign-in didn’t finish. Try again, or use your email.");
+});

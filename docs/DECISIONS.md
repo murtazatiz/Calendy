@@ -58,6 +58,9 @@ The owner's words, unedited:
 
   None of the template's own content, logos, fonts or video is used (all of it is hosted on jiro's servers). Motion switches off for people who ask their device for less motion.
 - **D-090 · 2026-11-30 · owner's decision** · The homepage's Families heading reads "Two homes, two Households.", matching its card and D-062 (people can belong to several Households). The rest of the homepage keeps the owner's Framer wording.
+- **D-091 · 2026-11-30 · owner's decision** · Testers sign in with Google. Supabase's free email only sends sign-in codes to the project owner, and emailing everyone else needs Calendy's own web address (domain) and email sender, so email codes for testers wait until there is a domain. The owner can still sign in by email.
+- **D-092 · 2026-11-30 · owner's decision** · Calendy goes online (#3) before the invite-only gate (#4) is built. The owner shares the link only with people they trust, and the invite links are built next.
+- **D-093 · 2026-11-30 · owner's approval** · The owner approved the homepage and sign-in design (#29).
 
 ### Households and people
 
