@@ -7,6 +7,8 @@ export interface Profile {
   name: string;
   username: string;
   colour: PersonColourId;
+  /** 0 = weeks start on Sunday, 1 = Monday (D-072). */
+  weekStart: 0 | 1;
 }
 
 export interface Person {
@@ -30,7 +32,7 @@ export async function getCurrentPerson(): Promise<Person | null> {
   if (!auth.user) return null;
 
   const [{ data: profile }, { data: isAdmin }] = await Promise.all([
-    supabase.from("profiles").select("name, username, colour").eq("id", auth.user.id).maybeSingle(),
+    supabase.from("profiles").select("name, username, colour, week_start").eq("id", auth.user.id).maybeSingle(),
     supabase.rpc("is_admin"),
   ]);
 
@@ -39,7 +41,7 @@ export async function getCurrentPerson(): Promise<Person | null> {
     email: auth.user.email ?? "",
     profile:
       profile && isPersonColour(profile.colour)
-        ? { name: profile.name, username: profile.username, colour: profile.colour }
+        ? { name: profile.name, username: profile.username, colour: profile.colour, weekStart: profile.week_start === 0 ? 0 : 1 }
         : null,
     isAdmin: isAdmin === true,
   };

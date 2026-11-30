@@ -1,4 +1,4 @@
-import { shownName } from "@calendy/core";
+import { coloursFor, type PersonColourId, shownName } from "@calendy/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -28,6 +28,11 @@ async function Households() {
   const [households, requests] = await Promise.all([getMyHouseholds(person.id), getMyRequests()]);
   if (households.length === 0) redirect("/start");
   const createdOne = households.some((h) => h.createdBy === person.id);
+  // Everyone in view, in the colours this viewer sees them in (D-049).
+  const colours = coloursFor(
+    households.flatMap((h) => h.members),
+    person.id,
+  );
 
   return (
     <AppShell profile={person.profile} isAdmin={person.isAdmin} current="/household">
@@ -43,7 +48,7 @@ async function Households() {
       ) : null}
 
       {households.map((household) => (
-        <HouseholdCard key={household.id} household={household} personId={person.id} />
+        <HouseholdCard key={household.id} household={household} personId={person.id} colours={colours} />
       ))}
 
       {createdOne ? null : (
@@ -59,7 +64,15 @@ async function Households() {
   );
 }
 
-async function HouseholdCard({ household, personId }: { household: Household; personId: string }) {
+async function HouseholdCard({
+  household,
+  personId,
+  colours,
+}: {
+  household: Household;
+  personId: string;
+  colours: Map<string, PersonColourId>;
+}) {
   const waitingOn = await getWaitingOn(household.id);
   const creator = household.members.find((m) => m.id === household.createdBy);
   const creatorName = creator ? shownName(creator) : null;
@@ -78,7 +91,7 @@ async function HouseholdCard({ household, personId }: { household: Household; pe
       <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-tile">
         {household.members.map((member) => (
           <li key={member.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-            <PersonBadge name={shownName(member)} colour={member.colour} size={36} />
+            <PersonBadge name={shownName(member)} colour={colours.get(member.id) ?? member.colour} size={36} />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate font-semibold">
                 {shownName(member)}

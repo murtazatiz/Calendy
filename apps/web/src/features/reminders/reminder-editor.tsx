@@ -88,6 +88,7 @@ export function ReminderEditor({
   households,
   personId,
   defaultHouseholdId,
+  defaultDate,
   onClose,
   onSaved,
   onDeleted,
@@ -99,6 +100,8 @@ export function ReminderEditor({
   households: Household[];
   personId: string;
   defaultHouseholdId: string;
+  /** A date to start a new Reminder on, e.g. the day picked on the Calendar. */
+  defaultDate?: string;
   onClose: () => void;
   onSaved: (householdId: string, message: string) => void;
   onDeleted: (reminder: Reminder) => void;
@@ -106,7 +109,9 @@ export function ReminderEditor({
   const dialog = useRef<HTMLDialogElement>(null);
   const ids = useId();
   const [original] = useState<ReminderDraft | null>(() => (reminder ? draftFrom(reminder, occurrence) : null));
-  const [draft, setDraft] = useState<ReminderDraft>(() => original ?? newDraft(defaultHouseholdId, personId));
+  const [draft, setDraft] = useState<ReminderDraft>(
+    () => original ?? { ...newDraft(defaultHouseholdId, personId), dueDate: defaultDate ?? "" },
+  );
   // Asking "just this one, or all future ones?" for a repeating Reminder (issue #9).
   const [askScope, setAskScope] = useState(false);
   const [kindSet, setKindSet] = useState(reminder !== null);

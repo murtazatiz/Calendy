@@ -90,11 +90,12 @@ export interface TodayData {
 
 /**
  * The Reminders the signed-in person can see (the database applies the visibility rule),
- * leaving out one-offs done more than two days ago, plus the history Today needs.
+ * leaving out one-offs done more than 8 days ago, plus the history the views need.
  */
 export async function getToday(): Promise<TodayData> {
   await connection();
-  const since = new Date(Date.now() - 2 * 86_400_000).toISOString();
+  // Today needs today's Done things; the List shows the last 7 days (with a day's margin for time zones).
+  const since = new Date(Date.now() - 8 * 86_400_000).toISOString();
   const supabase = await createClient();
   const [{ data, error }, { data: historyRows, error: historyError }] = await Promise.all([
     supabase.from("reminders").select(REMINDER_COLUMNS).or(`done_at.is.null,done_at.gte."${since}"`).order("created_at"),

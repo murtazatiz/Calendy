@@ -169,14 +169,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "colour": string,"created_at": string,"id": string,"name": string,"updated_at": string,"username": string
+                    "colour": string,"created_at": string,"id": string,"name": string,"updated_at": string,"username": string,"week_start": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "colour": string,"created_at"?: string,"id": string,"name": string,"updated_at"?: string,"username": string
+                    "colour": string,"created_at"?: string,"id": string,"name": string,"updated_at"?: string,"username": string,"week_start"?: number
                   }
                   Update: {
-                    "colour"?: string,"created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string,"username"?: string
+                    "colour"?: string,"created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string,"username"?: string,"week_start"?: number
                   }
                   Relationships: [
                     

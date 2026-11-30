@@ -179,15 +179,28 @@ function splitPast(cat: CategoryId, past: string[], todayDate: string): { shown:
 
 const lapseOutcome = (cat: CategoryId): Outcome => (category(cat).whenNotDone === "pass" ? "passed" : "missed");
 
-/** What Today shows for one Reminder: one item, or for a repeat its current occurrences and today's Done ones. */
-export function occurrencesToShow<T extends SeriesFacts>(r: T, history: readonly HistoryEntry[], now: Date, timeZone: string): Occurrence<T>[] {
+/**
+ * What Today shows for one Reminder: one item, or for a repeat its current occurrences and the
+ * ones Done today (or in the last `doneDays` days, for the List's "Done recently").
+ */
+export function occurrencesToShow<T extends SeriesFacts>(
+  r: T,
+  history: readonly HistoryEntry[],
+  now: Date,
+  timeZone: string,
+  doneDays = 1,
+): Occurrence<T>[] {
   const base = { category: r.category, important: r.important, title: r.title, reminder: r };
   if (!r.repeat || !r.dueDate) {
     return [{ ...base, key: r.id, dueDate: r.dueDate, dueTime: r.dueTime, doneAt: r.doneAt, historyId: null }];
   }
   const todayDate = today(now, timeZone);
   const items: Occurrence<T>[] = history
-    .filter((e) => e.outcome === "done" && today(new Date(e.at), timeZone) === todayDate)
+    .filter((e) => {
+      if (e.outcome !== "done") return false;
+      const ago = daysBetween(today(new Date(e.at), timeZone), todayDate);
+      return ago >= 0 && ago < doneDays;
+    })
     .map((e) => ({ ...base, key: `${r.id}:${e.dueDate}`, dueDate: e.dueDate, dueTime: e.dueTime ?? r.dueTime, doneAt: e.at, historyId: e.id }));
 
   const resolved = new Set(history.map((e) => e.dueDate));

@@ -1,0 +1,60 @@
+import { PERSON_COLOURS } from "@calendy/core";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AppShell } from "@/components/app-shell";
+import { Button } from "@/components/button";
+import { PersonBadge } from "@/components/person-badge";
+import { ViewSkeleton } from "@/components/view-skeleton";
+import { WeekStartSetting } from "@/features/settings/week-start";
+import { getCurrentPerson } from "@/lib/person";
+
+export const metadata: Metadata = { title: "Settings" };
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<ViewSkeleton />}>
+      <Settings />
+    </Suspense>
+  );
+}
+
+async function Settings() {
+  const person = await getCurrentPerson();
+  if (!person) redirect("/sign-in");
+  if (!person.profile) redirect("/welcome");
+  const { profile } = person;
+  const colour = PERSON_COLOURS.find((c) => c.id === profile.colour);
+
+  return (
+    <AppShell profile={profile} isAdmin={person.isAdmin} current="/settings">
+      <h1 className="display text-[2.6rem] text-ink">Settings</h1>
+
+      <section aria-labelledby="you" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <h2 id="you" className="font-display text-2xl font-semibold">
+          You
+        </h2>
+        <div className="mt-4 flex items-center gap-3">
+          <PersonBadge name={profile.name} colour={profile.colour} size={44} />
+          <div className="leading-tight">
+            <p className="font-semibold">{profile.name}</p>
+            <p className="text-sm text-muted">
+              @{profile.username} · {colour?.label ?? profile.colour} · {person.email}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="calendar-settings" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <h2 id="calendar-settings" className="mb-4 font-display text-2xl font-semibold">
+          Calendar
+        </h2>
+        <WeekStartSetting weekStart={profile.weekStart} />
+      </section>
+
+      <form action="/auth/sign-out" method="post">
+        <Button type="submit" variant="quiet" label="Sign out of Calendy" />
+      </form>
+    </AppShell>
+  );
+}

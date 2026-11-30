@@ -186,3 +186,11 @@ export function tile(scope: Page | Locator, title: string) {
   const page = "keyboard" in scope ? scope : scope.page();
   return scope.getByRole("listitem").filter({ has: page.getByText(title, { exact: true }) });
 }
+
+/** How a day is written in headings, e.g. "Monday, 30 November", `offset` days from today in India. */
+export function dayName(offset: number): string {
+  const date = new Date(`${dayFromToday(offset)}T12:00:00Z`);
+  const weekday = date.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  const rest = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  return `${weekday}, ${rest}`;
+}

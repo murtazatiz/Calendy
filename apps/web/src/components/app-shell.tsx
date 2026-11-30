@@ -8,6 +8,8 @@ import { Wordmark } from "./wordmark";
 
 const VIEWS = [
   { href: "/today", label: "Today" },
+  { href: "/calendar", label: "Calendar" },
+  { href: "/list", label: "List" },
   { href: "/household", label: "Household" },
   { href: "/admin", label: "Admin" },
 ] as const;
@@ -21,14 +23,14 @@ export function AppShell({
   profile: Profile;
   /** Only Calendy's Admin sees the Admin view (issue #4). */
   isAdmin?: boolean;
-  current: (typeof VIEWS)[number]["href"];
+  current: (typeof VIEWS)[number]["href"] | "/settings";
   children: ReactNode;
 }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-5">
         <Wordmark href="/today" />
-        <nav aria-label="Views" className="order-last flex w-full gap-1 rounded-full bg-sage p-1 sm:order-none sm:w-auto">
+        <nav aria-label="Views" className="order-last -mx-1 flex w-[calc(100%+0.5rem)] gap-0.5 overflow-x-auto rounded-full bg-sage p-1 sm:order-none sm:mx-0 sm:w-auto">
           {VIEWS.filter((view) => isAdmin || view.href !== "/admin").map((view) => {
             const active = view.href === current;
             return (
@@ -36,7 +38,7 @@ export function AppShell({
                 key={view.href}
                 href={view.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex-1 rounded-full px-4 py-1.5 text-center text-sm font-semibold transition-colors sm:flex-none ${
+                className={`flex-1 shrink-0 rounded-full px-2.5 py-1.5 text-center text-[13px] font-semibold whitespace-nowrap transition-colors sm:flex-none sm:px-3.5 sm:text-sm ${
                   active ? "bg-surface text-ink shadow-[0_1px_3px_rgb(26_43_35/0.12)]" : "text-muted hover:text-ink"
                 }`}
               >
@@ -46,11 +48,15 @@ export function AppShell({
           })}
         </nav>
         <div className="flex items-center gap-2">
-          <PersonBadge name={profile.name} colour={profile.colour} />
-          <div className="hidden text-right leading-tight md:block">
-            <p className="text-sm font-semibold">{profile.name}</p>
-            <p className="text-xs text-muted">@{profile.username}</p>
-          </div>
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            aria-current={current === "/settings" ? "page" : undefined}
+            title={`${profile.name} (@${profile.username}): Settings`}
+            className="rounded-full p-0.5 ring-accent hover:ring-2"
+          >
+            <PersonBadge name={profile.name} colour={profile.colour} />
+          </Link>
           <form action="/auth/sign-out" method="post">
             <button type="submit" className="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:text-ink">
               Sign out
