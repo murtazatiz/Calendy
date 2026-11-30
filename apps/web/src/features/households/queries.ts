@@ -7,6 +7,8 @@ export interface Member {
   name: string;
   username: string;
   colour: PersonColourId;
+  /** The signed-in person's own Label for this Member (D-058), if they set one. */
+  label: string | null;
 }
 
 export interface Household {
@@ -33,11 +35,16 @@ export interface WaitingOn {
 /** Every Household the signed-in person belongs to: the one they created first. */
 export async function getMyHouseholds(personId: string): Promise<Household[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("households")
-    .select("id, name, created_by, created_at, household_members(joined_at, profiles(id, name, username, colour))")
-    .order("created_at");
+  const [{ data, error }, { data: labelRows, error: labelError }] = await Promise.all([
+    supabase
+      .from("households")
+      .select("id, name, created_by, created_at, household_members(joined_at, profiles(id, name, username, colour))")
+      .order("created_at"),
+    supabase.from("member_labels").select("person_id, label"),
+  ]);
   if (error) throw error;
+  if (labelError) throw labelError;
+  const labels = new Map(labelRows.map((l) => [l.person_id, l.label]));
 
   return data
     .map((h) => ({
@@ -47,7 +54,9 @@ export async function getMyHouseholds(personId: string): Promise<Household[]> {
       members: h.household_members
         .toSorted((a, b) => a.joined_at.localeCompare(b.joined_at))
         .flatMap(({ profiles: p }) =>
-          p && isPersonColour(p.colour) ? [{ id: p.id, name: p.name, username: p.username, colour: p.colour }] : [],
+          p && isPersonColour(p.colour)
+            ? [{ id: p.id, name: p.name, username: p.username, colour: p.colour, label: labels.get(p.id) ?? null }]
+            : [],
         ),
     }))
     .toSorted((a, b) => Number(b.createdBy === personId) - Number(a.createdBy === personId));

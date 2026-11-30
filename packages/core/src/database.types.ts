@@ -141,6 +141,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"member_labels": {
+                  Row: {
+                    "label": string,"owner_id": string,"person_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "label": string,"owner_id": string,"person_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "label"?: string,"owner_id"?: string,"person_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_labels_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_labels_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "colour": string,"created_at": string,"id": string,"name": string,"updated_at": string,"username": string

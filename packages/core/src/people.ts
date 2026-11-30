@@ -97,3 +97,18 @@ export function usernameHint(check: UsernameCheck): { text: string; tone: "muted
       return { text: "That Username is taken. Try another.", tone: "error" };
   }
 }
+
+/* ---------- Labels (D-058) ---------- */
+
+export const LABEL_MAX = 30;
+
+/** A Label as it will be saved, or null to remove it (empty input). Too long is cut short. */
+export function cleanLabel(input: string): string | null {
+  const label = input.replace(/\s+/g, " ").trim();
+  return label ? label.slice(0, LABEL_MAX) : null;
+}
+
+/** What the viewer calls someone: their own Label for them, or else the person's name. */
+export function shownName(person: { name: string; label?: string | null }): string {
+  return person.label?.trim() || person.name;
+}

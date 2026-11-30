@@ -1,3 +1,4 @@
+import { shownName } from "@calendy/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -5,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { PersonBadge } from "@/components/person-badge";
 import { AskToJoinForm } from "@/features/households/ask-to-join-form";
 import { CreateHouseholdForm } from "@/features/households/create-household-form";
+import { LabelEditor } from "@/features/households/label-editor";
 import { getMyHouseholds, getMyRequests, getWaitingOn, type Household } from "@/features/households/queries";
 import { RequestList } from "@/features/households/request-list";
 import { getCurrentPerson } from "@/lib/person";
@@ -60,12 +62,13 @@ async function Households() {
 async function HouseholdCard({ household, personId }: { household: Household; personId: string }) {
   const waitingOn = await getWaitingOn(household.id);
   const creator = household.members.find((m) => m.id === household.createdBy);
+  const creatorName = creator ? shownName(creator) : null;
   return (
     <section aria-label={household.name} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="font-display text-[1.75rem] leading-tight font-semibold">{household.name}</h2>
         <p className="text-sm text-muted">
-          {household.createdBy === personId ? "Created by you" : creator ? `Created by ${creator.name}` : null}
+          {household.createdBy === personId ? "Created by you" : creatorName ? `Created by ${creatorName}` : null}
         </p>
       </div>
 
@@ -74,18 +77,21 @@ async function HouseholdCard({ household, personId }: { household: Household; pe
       </h3>
       <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-tile">
         {household.members.map((member) => (
-          <li key={member.id} className="flex items-center gap-3 px-4 py-3">
-            <PersonBadge name={member.name} colour={member.colour} size={36} />
+          <li key={member.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+            <PersonBadge name={shownName(member)} colour={member.colour} size={36} />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate font-semibold">
-                {member.name}
+                {shownName(member)}
                 {member.id === personId ? <span className="font-normal text-muted"> (you)</span> : null}
               </p>
-              <p className="truncate text-sm text-muted">@{member.username}</p>
+              <p className="truncate text-sm text-muted">
+                {member.label ? `${member.name} · ` : ""}@{member.username}
+              </p>
             </div>
             {member.id === household.createdBy ? (
               <span className="rounded-full bg-sage px-2.5 py-1 text-xs font-semibold text-accent">Created it</span>
             ) : null}
+            {member.id === personId ? null : <LabelEditor personId={member.id} name={member.name} label={member.label} />}
           </li>
         ))}
       </ul>

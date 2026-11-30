@@ -13,6 +13,7 @@ import {
   newDraft,
   type ReminderDraft,
   reminderStatus,
+  shownName,
   TITLE_MAX,
   TODAY_GROUP_LABELS,
 } from "@calendy/core";
@@ -197,7 +198,7 @@ export function ReminderEditor({
         {reminder?.doneAt ? (
           <p className="-mt-2 rounded-xl bg-sage px-3 py-2 text-sm">
             Marked Done
-            {doneBy ? ` by ${doneBy.id === personId ? "you" : doneBy.name}` : ""} at{" "}
+            {doneBy ? ` by ${doneBy.id === personId ? "you" : shownName(doneBy)}` : ""} at{" "}
             {new Date(reminder.doneAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}.
           </p>
         ) : null}
@@ -315,7 +316,7 @@ export function ReminderEditor({
           <Select id={`${ids}-assigneeId`} label="Who’s it for?" value={draft.assigneeId} onChange={(assigneeId) => update({ assigneeId })}>
             {household.members.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.id === personId ? `Me (${m.name})` : m.name}
+                {m.id === personId ? `Me (${m.name})` : m.label ? `${m.label} (${m.name})` : m.name}
               </option>
             ))}
           </Select>

@@ -77,3 +77,19 @@ describe("person colours", () => {
     }
   });
 });
+
+describe("Labels", () => {
+  it("shows the viewer's own Label, or the name when there isn't one", async () => {
+    const { shownName } = await import("./people");
+    expect(shownName({ name: "Ravi", label: "Dad" })).toBe("Dad");
+    expect(shownName({ name: "Ravi", label: null })).toBe("Ravi");
+    expect(shownName({ name: "Ravi", label: "  " })).toBe("Ravi");
+  });
+
+  it("tidies a Label, and treats an empty one as removing it", async () => {
+    const { cleanLabel } = await import("./people");
+    expect(cleanLabel("  Big   Didi ")).toBe("Big Didi");
+    expect(cleanLabel("   ")).toBeNull();
+    expect(cleanLabel("x".repeat(40))).toHaveLength(30);
+  });
+});

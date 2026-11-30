@@ -8,6 +8,7 @@ import {
   TODAY_GROUP_LABELS,
   TODAY_GROUPS,
   type TodayGroup,
+  shownName,
   todayBoard,
 } from "@calendy/core";
 import Link from "next/link";
@@ -206,7 +207,10 @@ function ReminderTile({
   const meta = [
     category(r.category).label,
     householdName,
-    forWhom(r.createdBy, r.assigneeId, personId, (id) => people.get(id)?.name),
+    forWhom(r.createdBy, r.assigneeId, personId, (id) => {
+      const member = people.get(id);
+      return member && shownName(member);
+    }),
     r.isPrivate ? "Private" : null,
   ]
     .filter(Boolean)
@@ -241,7 +245,7 @@ function ReminderTile({
         </span>
         <span className="block truncate text-[13px] text-muted">
           {meta}
-          {creator ? <span className="sr-only">, added by {creator.id === personId ? "you" : creator.name}</span> : null}
+          {creator ? <span className="sr-only">, added by {creator.id === personId ? "you" : shownName(creator)}</span> : null}
         </span>
       </button>
       <span className="col-start-2 justify-self-start sm:col-start-auto sm:justify-self-end">

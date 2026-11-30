@@ -1,6 +1,6 @@
 "use server";
 
-import { type AskResult, cleanHouseholdName, isAskResult } from "@calendy/core";
+import { type AskResult, cleanHouseholdName, cleanLabel, isAskResult } from "@calendy/core";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,6 +41,22 @@ export async function answerRequest(requestId: string, accept: boolean): Promise
     refresh();
     return { ok: false, message: "That request isn’t waiting any more." };
   }
+  if (error) return TRY_AGAIN;
+  refresh();
+  return { ok: true };
+}
+
+/** Sets, changes or (when empty) removes the signed-in person's own Label for a Member (D-058). */
+export async function setLabel(personId: string, input: string): Promise<Outcome> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return SIGNED_OUT;
+  const label = cleanLabel(input);
+  const { error } = label
+    ? await supabase
+        .from("member_labels")
+        .upsert({ owner_id: auth.user.id, person_id: personId, label, updated_at: new Date().toISOString() })
+    : await supabase.from("member_labels").delete().eq("owner_id", auth.user.id).eq("person_id", personId);
   if (error) return TRY_AGAIN;
   refresh();
   return { ok: true };
