@@ -154,6 +154,12 @@ The owner's words, unedited:
 - **D-041 · 2026-11-29** · A **Morning summary** Alert at 8 am lists the day's Reminders. Quiet hours run from 10 pm to 7 am: Alerts wait until morning, except medicines and anything the user deliberately set for a time in that window. Both times are adjustable, and both can be turned off.
 - **D-108 · 2026-12-01 · Claude's choices while building #15** · The Morning summary lists what the person created or was given that's due today or late, late things first, in one line ("2 for today, 1 needs attention: …"); on a day with nothing, no summary is sent. During quiet hours, an Alert waits until they end; a medicine, or the on-the-day Alert of something the person timed inside quiet hours, goes through at its time, while that Reminder's earlier Alerts (days before) still wait. Both settings live in Settings under "When Alerts arrive". (The owner can change any of this.)
 - **D-042 · 2026-11-29** · Medicines can optionally track **Stock**: the user enters how many doses they have, each dose marked Done counts one down, and a reorder Alert goes off when about 5 days' supply is left. A medicine can have a **Course** (e.g. "for 10 days", often read from a prescription), after which its Reminder ends.
+- **D-109 · 2026-12-01 · Claude's choices while building #16 and #17** · How medicines work (the owner can change any of this):
+  - A medicine is one Reminder with a dose ("1 tablet, 5 mg") and up to 6 times a day; each dose shows and ticks off on its own. It repeats daily from its start date.
+  - The Alert at the dose time and the 30-minute follow-up go to whoever takes it (the Assignee); the Missed Alert at 2 hours goes to them and to whoever set it up. This reads D-056 together with D-031: the person who set up Dad's tablet hears when he misses it, but not every time it's due.
+  - A medicine added part-way through a day starts with the doses still to come, so earlier ones that day aren't Missed.
+  - Stock is "doses left": each dose marked Done counts one down (Skipped or Missed don't). The reorder Alert goes to both people once per refill, when about 5 days are left. A Course is "for N days", after which the medicine stops by itself.
+  - The Calendar shows one small marker a day with the number of doses, red when one was Missed; the day's details list each medicine. The List leaves medicines out (D-069).
 
 ### Views
 

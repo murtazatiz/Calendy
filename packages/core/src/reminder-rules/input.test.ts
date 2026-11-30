@@ -32,6 +32,10 @@ describe("Checking a Reminder before saving", () => {
         repeat_kind: null,
         repeat_every: null,
         repeat_unit: null,
+        dose: null,
+        dose_times: null,
+        stock: null,
+        repeat_until: null,
       },
     });
   });
@@ -70,6 +74,31 @@ describe("Repeats in the form", () => {
       ok: true,
       value: { repeat_kind: "fixed", repeat_every: 1, repeat_unit: "month" },
     });
+  });
+});
+
+describe("Medicines in the form (#16, #17)", () => {
+  const med = (o: Partial<ReminderDraft> = {}) => draft({ ...newDraft("home", "asha", "medicine"), title: "Amlodipine", dueDate: "2026-12-05", ...o });
+
+  it("start as a daily repeat with one dose time", () => {
+    expect(newDraft("home", "asha", "medicine")).toMatchObject({ repeats: true, repeatUnit: "day", repeatEvery: 1, doseTimes: ["09:00"] });
+  });
+
+  it("save their doses in order, Stock, and a Course as its last day", () => {
+    expect(checkDraft(med({ dose: " 1  tablet ", doseTimes: ["20:00", "08:00"], stock: "30", courseDays: "10" }))).toMatchObject({
+      ok: true,
+      value: { dose: "1 tablet", dose_times: ["08:00", "20:00"], due_time: "08:00", stock: 30, repeat_until: "2026-12-14" },
+    });
+  });
+
+  it("explain what's wrong", () => {
+    expect(checkDraft(med({ doseTimes: [] }))).toMatchObject({ ok: false, field: "doseTimes" });
+    expect(checkDraft(med({ stock: "-2" }))).toMatchObject({ ok: false, field: "stock" });
+    expect(checkDraft(med({ courseDays: "0" }))).toMatchObject({ ok: false, field: "courseDays" });
+  });
+
+  it("leave other Categories without medicine details", () => {
+    expect(checkDraft(draft({ dose: "x", stock: "4" }))).toMatchObject({ ok: true, value: { dose: null, stock: null, dose_times: null } });
   });
 });
 

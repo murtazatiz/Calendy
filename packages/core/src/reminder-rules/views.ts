@@ -161,7 +161,8 @@ export function calendarPlacements<T extends SeriesFacts>(
   if (r.repeat.kind === "fixed") {
     const resolved = new Set(history.map((e) => e.dueDate));
     const after = current.reduce((latest, o) => (o.dueDate && o.dueDate > latest ? o.dueDate : latest), todayDate);
-    for (const date of fixedDatesBetween(r.repeatAnchor ?? r.dueDate, r.repeat, addDays(after, 1), until, 400)) {
+    const last = r.repeatUntil && r.repeatUntil < until ? r.repeatUntil : until;
+    for (const date of fixedDatesBetween(r.repeatAnchor ?? r.dueDate, r.repeat, addDays(after, 1), last, 400)) {
       if (!resolved.has(date)) add({ ...base, key: `${r.id}:${date}`, dueDate: date, dueTime: r.dueTime, doneAt: null, historyId: null });
     }
   }

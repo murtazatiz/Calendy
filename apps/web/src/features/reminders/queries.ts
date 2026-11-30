@@ -20,10 +20,17 @@ export interface Reminder {
   doneBy: string | null;
   repeat: Repeat | null;
   repeatAnchor: string | null;
+  /** Medicines (issues #16 and #17). */
+  dose: string | null;
+  doseTimes: string[] | null;
+  stock: number | null;
+  stockSetAt: string | null;
+  repeatUntil: string | null;
+  firstDoseAfter: string | null;
 }
 
 export const REMINDER_COLUMNS =
-  "id, household_id, created_by, assignee_id, is_private, title, notes, category, important, due_date, due_time, done_at, done_by, repeat_kind, repeat_every, repeat_unit, repeat_anchor";
+  "id, household_id, created_by, assignee_id, is_private, title, notes, category, important, due_date, due_time, done_at, done_by, repeat_kind, repeat_every, repeat_unit, repeat_anchor, dose, dose_times, stock, stock_set_at, repeat_until, first_dose_after";
 
 type Row = {
   id: string;
@@ -43,6 +50,12 @@ type Row = {
   repeat_every: number | null;
   repeat_unit: string | null;
   repeat_anchor: string | null;
+  dose: string | null;
+  dose_times: string[] | null;
+  stock: number | null;
+  stock_set_at: string | null;
+  repeat_until: string | null;
+  first_dose_after: string | null;
 };
 
 export function toReminder(r: Row): Reminder | null {
@@ -67,6 +80,12 @@ export function toReminder(r: Row): Reminder | null {
     doneBy: r.done_by,
     repeat,
     repeatAnchor: r.repeat_anchor,
+    dose: r.dose,
+    doseTimes: r.dose_times?.map((t) => t.slice(0, 5)) ?? null,
+    stock: r.stock,
+    stockSetAt: r.stock_set_at,
+    repeatUntil: r.repeat_until,
+    firstDoseAfter: r.first_dose_after,
   };
 }
 

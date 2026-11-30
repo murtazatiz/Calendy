@@ -141,6 +141,8 @@ export interface NewReminder {
   forWhom?: string;
   isPrivate?: boolean;
   repeat?: { every: number; unit: "day" | "week" | "month" | "year"; fromLastDone?: boolean };
+  /** Medicines: the dose, each time of day, doses left, and a Course in days. */
+  medicine?: { dose?: string; times: string[]; stock?: number; courseDays?: number };
 }
 
 /** Adds a Reminder through the "Add Reminder" sheet. */
@@ -150,7 +152,7 @@ export async function addReminder(page: Page, r: NewReminder) {
   await sheet.getByLabel("What is it?").fill(r.title);
   if (r.category) await pickCategory(page, r.category);
   if (r.date) await sheet.getByLabel("Date", { exact: true }).fill(r.date);
-  if (r.time) await sheet.getByLabel(/^Time/).fill(r.time);
+  if (r.time) await sheet.getByLabel(/^Time/).filter({ visible: true }).fill(r.time);
   if (r.important !== undefined) {
     const toggle = sheet.getByRole("switch", { name: "Important" });
     if ((await toggle.getAttribute("aria-checked")) !== String(r.important)) await toggle.click();
@@ -162,6 +164,15 @@ export async function addReminder(page: Page, r: NewReminder) {
     if (r.repeat.fromLastDone !== undefined) {
       await sheet.getByRole("radio", { name: r.repeat.fromLastDone ? /When it was last done/ : /The calendar/ }).check();
     }
+  }
+  if (r.medicine) {
+    if (r.medicine.dose) await sheet.getByLabel(/^Dose/).first().fill(r.medicine.dose);
+    for (const [i, time] of r.medicine.times.entries()) {
+      if (i > 0) await sheet.getByRole("button", { name: "Add another time" }).click();
+      await sheet.getByLabel(`Dose ${i + 1} time`).fill(time);
+    }
+    if (r.medicine.stock !== undefined) await sheet.getByLabel(/^Doses left/).fill(String(r.medicine.stock));
+    if (r.medicine.courseDays !== undefined) await sheet.getByLabel(/^Course/).fill(String(r.medicine.courseDays));
   }
   if (r.forWhom) await sheet.getByLabel("Who’s it for?").selectOption({ label: r.forWhom });
   if (r.isPrivate) await sheet.getByRole("switch", { name: "Private" }).click();

@@ -20,6 +20,7 @@ export async function resolveOccurrenceAs(
   outcome: "done" | "skipped" | "moved",
   timeZone: string,
   oneOff: ReminderDraft | null = null,
+  time: string | null = null,
 ): Promise<Result> {
   const { data: row, error } = await supabase.from("reminders").select(REMINDER_COLUMNS).eq("id", reminderId).maybeSingle();
   if (error) return TRY_AGAIN;
@@ -41,7 +42,7 @@ export async function resolveOccurrenceAs(
   if (historyError) return TRY_AGAIN;
   const history = historyRows.flatMap((h) => toHistory(h) ?? []);
 
-  const plan = resolveOccurrence(reminder, history, occurrence, outcome, new Date(), timeZone);
+  const plan = resolveOccurrence(reminder, history, occurrence, outcome, new Date(), timeZone, time);
   const { error: saveError } = await supabase.rpc("resolve_occurrences", {
     reminder: reminderId,
     expected_due: reminder.dueDate,
@@ -55,10 +56,16 @@ export async function resolveOccurrenceAs(
 }
 
 /** Marks a Reminder (or one occurrence of a repeating one) Done. */
-export async function markDoneAs(supabase: Client, reminderId: string, occurrence: string | null, timeZone: string): Promise<Result> {
+export async function markDoneAs(
+  supabase: Client,
+  reminderId: string,
+  occurrence: string | null,
+  timeZone: string,
+  time: string | null = null,
+): Promise<Result> {
   const { data: row } = await supabase.from("reminders").select("repeat_kind").eq("id", reminderId).maybeSingle();
   if (!row) return GONE;
-  if (row.repeat_kind && occurrence) return resolveOccurrenceAs(supabase, reminderId, occurrence, "done", timeZone);
+  if (row.repeat_kind && occurrence) return resolveOccurrenceAs(supabase, reminderId, occurrence, "done", timeZone, null, time);
   const { data, error } = await supabase
     .from("reminders")
     .update({ done_at: new Date().toISOString() })

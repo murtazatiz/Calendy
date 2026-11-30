@@ -118,7 +118,7 @@ export function useViewKit(data: ViewData) {
       const outcome = !r.repeat
         ? await setDone(r.id, done)
         : done
-          ? await resolveOne(r.id, item.dueDate ?? "", "done", zone)
+          ? await resolveOne(r.id, item.dueDate ?? "", "done", zone, null, r.doseTimes ? item.dueTime : null)
           : item.historyId
             ? await undoOne(item.historyId)
             : { ok: true as const };
@@ -273,7 +273,9 @@ export function ReminderTile({
   const meta = [
     householdName,
     category(r.category).label,
-    r.repeat ? describeRepeat(r.repeat) : null,
+    r.dose,
+    r.category === "medicine" ? null : r.repeat ? describeRepeat(r.repeat) : null,
+    r.stock !== null ? `${r.stock} left` : null,
     forWhom(r.createdBy, r.assigneeId, personId, (id) => {
       const member = people.get(id);
       return member && shownName(member);

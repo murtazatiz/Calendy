@@ -110,7 +110,7 @@ test("the List shows what's late, today, undated, each coming day, then what was
   await addReminder(page, { title: "Someday thing" });
   await addReminder(page, { title: "Soon thing", date: dayFromToday(3) });
   await addReminder(page, { title: "Tomorrow thing", date: dayFromToday(1) });
-  await addReminder(page, { title: "Vitamin D", category: "Medicine", date: dayFromToday(1), time: "09:00" });
+  await addReminder(page, { title: "Vitamin D", category: "Medicine", date: dayFromToday(1), medicine: { times: ["09:00"] } });
   await addReminder(page, { title: "Finished thing", date: dayFromToday(0) });
   await tile(page, "Finished thing").getByRole("checkbox").click();
   await expect(tile(group(page, "Done today"), "Finished thing")).toBeVisible();

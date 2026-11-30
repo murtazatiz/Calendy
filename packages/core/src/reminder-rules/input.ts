@@ -2,7 +2,7 @@
 // before it goes to the database (which checks it again).
 
 import { category, isCategory, type CategoryId } from "./categories";
-import { defaultRepeatKind, isRepeatKind, isRepeatUnit, REPEAT_EVERY_MAX, type RepeatKind, type RepeatUnit } from "./repeats";
+import { addDays, defaultRepeatKind, isRepeatKind, isRepeatUnit, REPEAT_EVERY_MAX, type RepeatKind, type RepeatUnit } from "./repeats";
 
 export const TITLE_MAX = 140;
 export const NOTES_MAX = 2000;
@@ -24,6 +24,16 @@ export interface ReminderDraft {
   repeatEvery: number;
   repeatUnit: string;
   repeatKind: string;
+  /** Medicines (issues #16 and #17). */
+  dose: string;
+  /** "HH:MM" for each dose of the day. */
+  doseTimes: string[];
+  /** Doses left, or "" when not tracked. */
+  stock: string;
+  /** "For N days", or "" for no end. */
+  courseDays: string;
+  /** For a new medicine starting today: the local time it was added ("HH:MM"), or "". */
+  firstDoseAfter?: string;
 }
 
 export interface CleanReminder {
@@ -39,7 +49,16 @@ export interface CleanReminder {
   repeat_kind: RepeatKind | null;
   repeat_every: number | null;
   repeat_unit: RepeatUnit | null;
+  dose: string | null;
+  dose_times: string[] | null;
+  stock: number | null;
+  repeat_until: string | null;
+  first_dose_after?: string | null;
 }
+
+export const DOSE_TIMES_MAX = 6;
+export const STOCK_MAX = 9999;
+export const COURSE_DAYS_MAX = 365;
 
 export type DraftCheck = { ok: true; value: CleanReminder } | { ok: false; field: keyof ReminderDraft; message: string };
 
@@ -55,10 +74,14 @@ export function newDraft(householdId: string, personId: string, cat: CategoryId 
     householdId,
     assigneeId: personId,
     isPrivate: false,
-    repeats: false,
+    repeats: cat === "medicine",
     repeatEvery: 1,
-    repeatUnit: cat === "servicing" ? "month" : "week",
+    repeatUnit: cat === "servicing" ? "month" : cat === "medicine" ? "day" : "week",
     repeatKind: defaultRepeatKind(cat),
+    dose: "",
+    doseTimes: ["09:00"],
+    stock: "",
+    courseDays: "",
   };
 }
 
@@ -87,6 +110,24 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
       return { ok: false, field: "repeatUnit", message: "Pick how often it repeats." };
     }
   }
+  const medicine = draft.category === "medicine";
+  const doses = medicine && draft.repeats ? [...new Set(draft.doseTimes.map((t) => t.trim().slice(0, 5)))].sort() : [];
+  if (medicine && draft.repeats) {
+    if (doses.length === 0) return { ok: false, field: "doseTimes", message: "Add at least one time to take it." };
+    if (doses.length > DOSE_TIMES_MAX) return { ok: false, field: "doseTimes", message: `Up to ${DOSE_TIMES_MAX} times a day.` };
+    if (!doses.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return { ok: false, field: "doseTimes", message: "One of the times doesn’t look right." };
+  }
+  const stockText = medicine ? draft.stock.trim() : "";
+  const stock = stockText ? Number(stockText) : null;
+  if (stock !== null && (!Number.isInteger(stock) || stock < 0 || stock > STOCK_MAX)) {
+    return { ok: false, field: "stock", message: `Doses left is a whole number up to ${STOCK_MAX}.` };
+  }
+  const courseText = medicine && draft.repeats ? draft.courseDays.trim() : "";
+  const course = courseText ? Number(courseText) : null;
+  if (course !== null && (!Number.isInteger(course) || course < 1 || course > COURSE_DAYS_MAX)) {
+    return { ok: false, field: "courseDays", message: `A Course is 1 to ${COURSE_DAYS_MAX} days.` };
+  }
+  const dose = medicine ? draft.dose.replace(/\s+/g, " ").trim().slice(0, 80) : "";
   if (!draft.householdId) return { ok: false, field: "householdId", message: "Pick a Household." };
   if (!draft.assigneeId) return { ok: false, field: "assigneeId", message: "Pick who it’s for." };
 
@@ -97,7 +138,7 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
       category: draft.category,
       important: draft.important,
       due_date: dueDate || null,
-      due_time: dueTime ? dueTime.slice(0, 5) : null,
+      due_time: doses.length ? doses[0] : dueTime ? dueTime.slice(0, 5) : null,
       notes: notes || null,
       household_id: draft.householdId,
       assignee_id: draft.assigneeId,
@@ -105,6 +146,11 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
       repeat_kind: draft.repeats && isRepeatKind(draft.repeatKind) ? draft.repeatKind : null,
       repeat_every: draft.repeats ? draft.repeatEvery : null,
       repeat_unit: draft.repeats && isRepeatUnit(draft.repeatUnit) ? draft.repeatUnit : null,
+      dose: dose || null,
+      dose_times: doses.length ? doses : null,
+      stock,
+      repeat_until: course !== null && dueDate ? addDays(dueDate, course - 1) : null,
+      ...(doses.length && draft.firstDoseAfter ? { first_dose_after: draft.firstDoseAfter } : {}),
     },
   };
 }

@@ -69,7 +69,7 @@ export async function sendDueAlerts(now: Date, sender: Sender, only?: string): P
   if (error) throw error;
   const reminders: AlertReminder[] = rows.flatMap((r) => {
     const reminder = toReminder(r);
-    return reminder ? [{ ...reminder, createdBy: reminder.createdBy, assigneeId: reminder.assigneeId }] : [];
+    return reminder ? [reminder] : [];
   });
 
   const repeatIds = reminders.filter((r) => r.repeat).map((r) => r.id);
@@ -176,6 +176,7 @@ export async function sendDueAlerts(now: Date, sender: Sender, only?: string): P
       tag: alert.key,
       reminderId: alert.reminderId || null,
       occurrence: alert.occurrence || null,
+      time: alert.time ?? null,
       url: "/today",
     });
     let browsers = 0;

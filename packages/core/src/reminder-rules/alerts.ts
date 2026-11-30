@@ -2,8 +2,8 @@
 // The server runs this every minute; each Alert has a key so it is sent exactly once.
 
 import { category, type CategoryId } from "./categories";
-import { addDays, fixedDatesBetween, type HistoryEntry, occurrencesToShow, type SeriesFacts } from "./repeats";
-import { daysBetween, formatTime, isoDate, reminderStatus } from "./status";
+import { addDays, doseTimesOf, doseTimesOn, fixedDatesBetween, type HistoryEntry, occurrencesToShow, type SeriesFacts } from "./repeats";
+import { daysBetween, formatTime, isoDate, MISSED_AFTER_MINUTES, reminderStatus } from "./status";
 import { localDateIn } from "./today";
 
 /** When a Category's Alerts go off, relative to the due date (D-040). */
@@ -20,12 +20,21 @@ const DEFAULT_ALERTS: Record<CategoryId, Offset[]> = {
   todo: [{ kind: "days", days: 0 }],
 };
 
+/** A dose not marked Done gets a follow-up Alert this long after its time (D-031). */
+export const MEDICINE_FOLLOW_UP_MINUTES = 30;
+
 /** Alerts for Reminders without a time go off at this local time. */
 export const DEFAULT_ALERT_TIME = "09:00";
 
 export interface AlertReminder extends SeriesFacts {
   createdBy: string | null;
   assigneeId: string | null;
+  /** Doses left, for medicines that track Stock (D-042). */
+  stock?: number | null;
+  /** When the Stock was last set by hand, so each refill gets its own reorder Alert. */
+  stockSetAt?: string | null;
+  /** e.g. "1 tablet, 5 mg", shown in the dose Alert. */
+  dose?: string | null;
 }
 
 export interface DueAlert {
@@ -37,6 +46,8 @@ export interface DueAlert {
   fireAt: Date;
   title: string;
   body: string;
+  /** Which dose, for a medicine taken several times a day. */
+  time?: string | null;
 }
 
 /** The moment a wall-clock time on a date happens in a time zone, e.g. 9:00 on 5 Dec in India. */
@@ -86,10 +97,29 @@ function whenText(occurrence: string, alertDay: string, time: string | null): st
 function openOccurrences(r: AlertReminder, history: readonly HistoryEntry[], fromDate: string, untilDate: string): string[] {
   if (!r.dueDate) return [];
   if (!r.repeat) return r.doneAt ? [] : [r.dueDate];
-  if (r.repeat.kind === "rolling") return [r.dueDate];
-  const resolved = new Set(history.map((e) => e.dueDate));
+  const last = r.repeatUntil && r.repeatUntil < untilDate ? r.repeatUntil : untilDate;
+  if (r.repeat.kind === "rolling") return r.dueDate <= last ? [r.dueDate] : [];
   const start = fromDate > r.dueDate ? fromDate : r.dueDate;
-  return fixedDatesBetween(r.repeatAnchor ?? r.dueDate, r.repeat, start, untilDate, 400).filter((d) => !resolved.has(d));
+  const dates = fixedDatesBetween(r.repeatAnchor ?? r.dueDate, r.repeat, start, last, 400);
+  // A medicine with several doses a day is resolved dose by dose, further down.
+  if (doseTimesOf(r)) return dates;
+  const resolved = new Set(history.map((e) => e.dueDate));
+  return dates.filter((d) => !resolved.has(d));
+}
+
+/** Doses per day, for working out when Stock runs low (D-042). */
+export function dosesPerDay(r: SeriesFacts): number {
+  const perDate = doseTimesOf(r)?.length ?? 1;
+  if (!r.repeat) return perDate;
+  const days = { day: 1, week: 7, month: 30.44, year: 365.25 }[r.repeat.unit] * r.repeat.every;
+  return perDate / days;
+}
+
+/** A reorder Alert goes off when about 5 days' supply is left (D-042). */
+export const REORDER_DAYS = 5;
+
+export function needsReorder(stock: number | null | undefined, perDay: number): boolean {
+  return stock !== null && stock !== undefined && perDay > 0 && stock <= Math.ceil(REORDER_DAYS * perDay);
 }
 
 /** A person's Alert settings (issue #15, D-041). Times are "HH:MM", local. */
@@ -155,6 +185,10 @@ export function alertsBetween(
   for (const r of reminders) {
     const offsets = DEFAULT_ALERTS[r.category];
     const followUp = category(r.category).whenNotDone === "overdue";
+    const isMedicine = r.category === "medicine";
+    const taker = r.assigneeId ?? r.createdBy;
+    const doses = doseTimesOf(r);
+    const resolvedDoses = new Set((history[r.id] ?? []).map((e) => (doses ? `${e.dueDate}|${e.dueTime?.slice(0, 5)}` : e.dueDate)));
     for (const personId of alertRecipients(r)) {
       const known = people.get(personId);
       const settings: AlertSettings =
@@ -167,12 +201,28 @@ export function alertsBetween(
         const time = r.dueTime ? r.dueTime.slice(0, 5) : null;
         // A time the person chose inside quiet hours goes through at that time (D-041).
         const chosenQuietTime = time !== null && inQuietHours(time, settings);
-        const push = (alert: string, planned: Date, body: string, atChosenTime = false) => {
+        const push = (alert: string, planned: Date, body: string, atChosenTime = false, doseTime: string | null = null) => {
           const fireAt = afterQuietHours(planned, settings, r.category === "medicine" || (atChosenTime && chosenQuietTime));
           if (fireAt > from && fireAt <= until) {
-            due.push({ key: `${r.id}:${occurrence}:${alert}:${personId}`, reminderId: r.id, occurrence, personId, fireAt, title: r.title, body });
+            due.push({ key: `${r.id}:${occurrence}:${alert}:${personId}`, reminderId: r.id, occurrence, personId, fireAt, title: r.title, body, time: doseTime });
           }
         };
+        if (isMedicine) {
+          // Each dose: at its time and 30 minutes later for whoever takes it; at 2 hours it's
+          // Missed, and the person who set it up hears too (D-031, D-056).
+          for (const dose of doseTimesOn(r, occurrence) ?? [time ?? DEFAULT_ALERT_TIME]) {
+            if (doses && resolvedDoses.has(`${occurrence}|${dose}`)) continue;
+            const at = zonedTime(occurrence, dose, zone).getTime();
+            const which = doses ? `${dose}:` : "";
+            if (personId === taker) {
+              const doseText = r.dose ? `${r.dose}, ${formatTime(dose)}` : formatTime(dose);
+              push(`${which}dose`, new Date(at), `Time to take it (${doseText})`, false, doses ? dose : null);
+              push(`${which}follow`, new Date(at + MEDICINE_FOLLOW_UP_MINUTES * 60_000), `Not marked Done yet: the ${formatTime(dose)} dose`, false, doses ? dose : null);
+            }
+            push(`${which}missed`, new Date(at + MISSED_AFTER_MINUTES * 60_000), `Missed: the ${formatTime(dose)} dose wasn’t marked Done`, false, doses ? dose : null);
+          }
+          continue;
+        }
         for (const offset of offsets) {
           if (offset.kind === "hours") {
             if (!time) continue;
@@ -188,6 +238,22 @@ export function alertsBetween(
         // The day after something becomes Overdue, one follow-up (D-020).
         if (followUp) {
           push("followup", zonedTime(addDays(occurrence, 1), DEFAULT_ALERT_TIME, zone), "Overdue since yesterday. Mark it Done once it’s sorted.");
+        }
+      }
+      // Running low: one reorder Alert per refill, as soon as it's allowed to go off (D-042).
+      if (isMedicine && needsReorder(r.stock, dosesPerDay(r))) {
+        const fireAt = afterQuietHours(until, settings, false);
+        if (fireAt > from && fireAt <= until) {
+          const left = Math.max(0, Math.floor((r.stock ?? 0) / dosesPerDay(r)));
+          due.push({
+            key: `reorder:${r.id}:${r.stockSetAt ?? ""}:${personId}`,
+            reminderId: r.id,
+            occurrence: "",
+            personId,
+            fireAt,
+            title: `Reorder ${r.title}`,
+            body: `${r.stock} ${r.stock === 1 ? "dose" : "doses"} left, about ${left} ${left === 1 ? "day" : "days"}.`,
+          });
         }
       }
     }

@@ -15,6 +15,7 @@ export async function POST(request: NextRequest) {
     action?: string;
     reminderId?: string;
     occurrence?: string | null;
+    time?: string | null;
   } | null;
   if (!body?.reminderId || (body.action !== "done" && body.action !== "snooze")) {
     return NextResponse.json({ ok: false, message: "Unknown action" }, { status: 400 });
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
   const zone = profile?.time_zone ?? deviceTimeZone();
   const result =
     body.action === "done"
-      ? await markDoneAs(supabase, body.reminderId, body.occurrence ?? null, zone)
+      ? await markDoneAs(supabase, body.reminderId, body.occurrence ?? null, zone, body.time ?? null)
       : await snoozeAs(supabase, body.reminderId, body.occurrence ?? null, "1h", zone);
   return NextResponse.json(result, { status: result.ok ? 200 : 409 });
 }

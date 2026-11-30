@@ -86,7 +86,7 @@ describe("Default Alerts by Category (D-040)", () => {
     ]);
   });
 
-  it("a medicine at its time, every day it repeats", () => {
+  it("a medicine at its time, every day it repeats, with a follow-up and a Missed Alert", () => {
     const pill = reminder({
       title: "BP tablet",
       category: "medicine",
@@ -95,9 +95,10 @@ describe("Default Alerts by Category (D-040)", () => {
       repeat: { kind: "fixed", every: 1, unit: "day" },
       repeatAnchor: "2026-12-01",
     });
-    expect(run([pill], "2026-12-01T00:00:00Z", "2026-12-03T00:00:00Z")).toEqual([
+    expect(run([pill], "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z")).toEqual([
       "asha 2026-12-01T02:30:00.000Z Time to take it (8:00 am)",
-      "asha 2026-12-02T02:30:00.000Z Time to take it (8:00 am)",
+      "asha 2026-12-01T03:00:00.000Z Not marked Done yet: the 8:00 am dose",
+      "asha 2026-12-01T04:30:00.000Z Missed: the 8:00 am dose wasn’t marked Done",
     ]);
   });
 
@@ -173,7 +174,11 @@ describe("Quiet hours (D-041)", () => {
 
   it("lets medicines through at their time", () => {
     const pill = reminder({ title: "Night tablet", category: "medicine", dueDate: "2026-12-05", dueTime: "23:00" });
-    expect(run([pill], "2026-12-05T00:00:00Z", "2026-12-06T00:00:00Z")).toEqual(["2026-12-05T17:30:00.000Z Time to take it (11:00 pm)"]);
+    expect(run([pill], "2026-12-05T00:00:00Z", "2026-12-06T00:00:00Z")).toEqual([
+      "2026-12-05T17:30:00.000Z Time to take it (11:00 pm)",
+      "2026-12-05T18:00:00.000Z Not marked Done yet: the 11:00 pm dose",
+      "2026-12-05T19:30:00.000Z Missed: the 11:00 pm dose wasn’t marked Done",
+    ]);
   });
 
   it("lets through a time the person chose inside quiet hours, but not the reminders days before it", () => {

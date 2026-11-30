@@ -79,8 +79,9 @@ export async function resolveOne(
   outcome: "done" | "skipped" | "moved",
   timeZone: string,
   oneOff: ReminderDraft | null = null,
+  time: string | null = null,
 ): Promise<Outcome> {
-  const result = await resolveOccurrenceAs(await createClient(), reminderId, occurrence, outcome, zone(timeZone), oneOff);
+  const result = await resolveOccurrenceAs(await createClient(), reminderId, occurrence, outcome, zone(timeZone), oneOff, time);
   if (result.ok) refresh();
   return result;
 }

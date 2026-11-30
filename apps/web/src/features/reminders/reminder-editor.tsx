@@ -5,6 +5,8 @@ import {
   category,
   type CategoryId,
   checkDraft,
+  daysBetween,
+  DOSE_TIMES_MAX,
   defaultRepeatKind,
   describeRepeat,
   deviceTimeZone,
@@ -75,12 +77,25 @@ function draftFrom(reminder: Reminder, occurrence: Occurrence<Reminder> | null):
     repeatEvery: reminder.repeat?.every ?? fresh.repeatEvery,
     repeatUnit: reminder.repeat?.unit ?? fresh.repeatUnit,
     repeatKind: reminder.repeat?.kind ?? fresh.repeatKind,
+    dose: reminder.dose ?? "",
+    doseTimes: reminder.doseTimes ?? [reminder.dueTime?.slice(0, 5) ?? fresh.doseTimes[0]],
+    stock: reminder.stock === null ? "" : String(reminder.stock),
+    // Counted from the day being looked at, so saving keeps the same last day.
+    courseDays: reminder.repeatUntil
+      ? String(Math.max(1, daysBetween(occurrence?.dueDate ?? reminder.dueDate ?? reminder.repeatUntil, reminder.repeatUntil) + 1))
+      : "",
   };
 }
 
 /** Whether two drafts repeat the same way (so "just this one" still makes sense). */
 const sameRepeat = (a: ReminderDraft, b: ReminderDraft) =>
-  a.repeats === b.repeats && a.repeatEvery === b.repeatEvery && a.repeatUnit === b.repeatUnit && a.repeatKind === b.repeatKind;
+  a.repeats === b.repeats &&
+  a.repeatEvery === b.repeatEvery &&
+  a.repeatUnit === b.repeatUnit &&
+  a.repeatKind === b.repeatKind &&
+  a.doseTimes.join() === b.doseTimes.join() &&
+  a.courseDays === b.courseDays &&
+  a.stock === b.stock;
 
 /** Add or change a Reminder, in a sheet over Today. */
 export function ReminderEditor({
@@ -139,11 +154,17 @@ export function ReminderEditor({
       category: id,
       ...(importantSet ? {} : { important: category(id).important }),
       ...(kindSet ? {} : { repeatKind: defaultRepeatKind(id) }),
+      // A new medicine starts as a daily repeat from today (issue #16).
+      ...(id === "medicine" && !reminder ? { repeats: true, repeatEvery: 1, repeatUnit: "day", dueDate: draft.dueDate || today } : {}),
     });
   }
 
+  const medicine = draft.category === "medicine";
+
   const zone = deviceTimeZone();
   const openOccurrence = reminder?.repeat && occurrence && !occurrence.doneAt ? occurrence : null;
+  // Which dose, for a medicine taken several times a day.
+  const doseTime = reminder?.doseTimes && openOccurrence ? openOccurrence.dueTime : null;
 
   function finish(message: string, householdId = draft.householdId) {
     onSaved(householdId, message);
@@ -153,7 +174,7 @@ export function ReminderEditor({
     if (!reminder || !openOccurrence?.dueDate) return;
     const date = openOccurrence.dueDate;
     startTransition(async () => {
-      const outcome = await resolveOne(reminder.id, date, "skipped", zone);
+      const outcome = await resolveOne(reminder.id, date, "skipped", zone, null, doseTime);
       if (!outcome.ok) setProblem(outcome);
       else finish(`Skipped this time: ${reminder.title}`);
     });
@@ -174,7 +195,7 @@ export function ReminderEditor({
     startTransition(async () => {
       const outcome =
         scope === "one"
-          ? await resolveOne(reminder.id, date, "moved", zone, draft)
+          ? await resolveOne(reminder.id, date, "moved", zone, draft, doseTime)
           : await saveReminder(reminder.id, draft, date);
       if (!outcome.ok) {
         setAskScope(false);
@@ -210,7 +231,16 @@ export function ReminderEditor({
       return;
     }
     startTransition(async () => {
-      const outcome = await saveReminder(reminder?.id ?? null, draft, openOccurrence?.dueDate ?? occurrence?.dueDate ?? null);
+      // A new medicine starting today owes only the doses still to come (issue #16).
+      const startsNow =
+        !reminder && medicine && draft.repeats && draft.dueDate === today
+          ? new Intl.DateTimeFormat("en-GB", { timeZone: zone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(new Date())
+          : "";
+      const outcome = await saveReminder(
+        reminder?.id ?? null,
+        startsNow ? { ...draft, firstDoseAfter: startsNow } : draft,
+        openOccurrence?.dueDate ?? occurrence?.dueDate ?? null,
+      );
       if (!outcome.ok) {
         setProblem(outcome);
         return;
@@ -362,7 +392,7 @@ export function ReminderEditor({
                 onChange={(e) => update(e.target.value ? { dueDate: e.target.value } : { dueDate: "", dueTime: "" })}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className={`flex flex-col gap-1.5 ${medicine && draft.repeats ? "hidden" : ""}`}>
               <label htmlFor={`${ids}-dueTime`} className="text-sm text-muted">
                 Time <span className="font-normal">(optional)</span>
               </label>
@@ -386,7 +416,17 @@ export function ReminderEditor({
           {error("dueTime")}
         </fieldset>
 
-        <div className="flex flex-col gap-3">
+        {medicine ? (
+          <MedicineFields
+            ids={ids}
+            draft={draft}
+            update={update}
+            error={error}
+            stockLeft={reminder?.stock ?? null}
+          />
+        ) : null}
+
+        <div className={`flex flex-col gap-3 ${medicine ? "hidden" : ""}`}>
           <Switch
             id={`${ids}-repeats`}
             label="Repeats"
@@ -520,7 +560,7 @@ export function ReminderEditor({
 
         {reminder?.repeat ? <RepeatHistory reminder={reminder} recent={history} people={household.members} personId={personId} /> : null}
 
-        {problem && !["title", "dueDate", "dueTime", "notes", "repeatEvery", "repeatUnit"].includes(problem.field ?? "") ? (
+        {problem && !["title", "dueDate", "dueTime", "notes", "repeatEvery", "repeatUnit", "doseTimes", "stock", "courseDays"].includes(problem.field ?? "") ? (
           <p role="alert" className="text-sm text-danger">
             {problem.message}
           </p>
@@ -570,6 +610,125 @@ export function ReminderEditor({
         )}
       </form>
     </dialog>
+  );
+}
+
+/** A medicine's dose, its times each day, how long it runs, and how many doses are left (D-042). */
+function MedicineFields({
+  ids,
+  draft,
+  update,
+  error,
+  stockLeft,
+}: {
+  ids: string;
+  draft: ReminderDraft;
+  update: (patch: Partial<ReminderDraft>) => void;
+  error: (field: keyof ReminderDraft) => ReactNode;
+  stockLeft: number | null;
+}) {
+  const setTime = (i: number, value: string) => update({ doseTimes: draft.doseTimes.map((t, j) => (j === i ? value : t)) });
+  return (
+    <fieldset className="flex flex-col gap-4 rounded-xl bg-sage/50 p-3">
+      <legend className="sr-only">Medicine</legend>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${ids}-dose`} className="text-sm font-semibold">
+          Dose <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <input
+          id={`${ids}-dose`}
+          className={fieldClass}
+          value={draft.dose}
+          maxLength={80}
+          placeholder="e.g. 1 tablet, 5 mg"
+          onChange={(e) => update({ dose: e.target.value })}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-semibold" id={`${ids}-doseTimes`}>
+          Times each day
+        </p>
+        <ul className="flex flex-col gap-2" aria-labelledby={`${ids}-doseTimes`}>
+          {draft.doseTimes.map((time, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <input
+                type="time"
+                aria-label={`Dose ${i + 1} time`}
+                className={`${fieldClass.replace("w-full", "")} h-11 w-36 px-3`}
+                value={time}
+                onChange={(e) => setTime(i, e.target.value)}
+              />
+              {draft.doseTimes.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => update({ doseTimes: draft.doseTimes.filter((_, j) => j !== i) })}
+                  className="rounded-full px-3 py-1.5 text-sm font-semibold text-danger hover:bg-(--pill-red-bg)"
+                  aria-label={`Remove dose ${i + 1}`}
+                >
+                  Remove
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {draft.doseTimes.length < DOSE_TIMES_MAX ? (
+          <button
+            type="button"
+            onClick={() => update({ doseTimes: [...draft.doseTimes, "20:00"] })}
+            className="self-start rounded-full px-3 py-1.5 text-sm font-semibold text-accent hover:bg-sage"
+          >
+            Add another time
+          </button>
+        ) : null}
+        {error("doseTimes")}
+        <p className="text-sm text-muted">
+          A dose not marked Done after 30 minutes gets a reminder; after 2 hours it’s Missed, and whoever set it up hears.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${ids}-courseDays`} className="text-sm font-semibold">
+          Course <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <div className="flex items-center gap-2 text-sm">
+          For
+          <input
+            id={`${ids}-courseDays`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={365}
+            placeholder="–"
+            className={`${fieldClass.replace("w-full", "")} h-11 w-24 px-3`}
+            value={draft.courseDays}
+            onChange={(e) => update({ courseDays: e.target.value })}
+          />
+          days, then it stops by itself. Leave empty if it’s ongoing.
+        </div>
+        {error("courseDays")}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${ids}-stock`} className="text-sm font-semibold">
+          Doses left <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <input
+          id={`${ids}-stock`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          className={`${fieldClass.replace("w-full", "")} h-11 w-32 px-3`}
+          value={draft.stock}
+          onChange={(e) => update({ stock: e.target.value })}
+        />
+        <p className="text-sm text-muted">
+          Each dose marked Done counts one down. You’ll get a reminder to reorder when about 5 days are left.
+          {stockLeft !== null ? ` Now: ${stockLeft}.` : ""}
+        </p>
+        {error("stock")}
+      </div>
+    </fieldset>
   );
 }
 

@@ -6,7 +6,9 @@ import {
   formatDayHeading,
   isoDate,
   localDateIn,
+  medicineDays,
   monthGrid,
+  occurrencesToShow,
   type Placement,
   reminderStatus,
   shownName,
@@ -55,12 +57,30 @@ export function CalendarView(data: ViewData) {
     return layout === "month" ? monthGrid(year, month, weekStart) : weekDates(anchor, weekStart);
   }, [anchor, layout, weekStart]);
 
+  // Medicines get one marker a day with a count instead of a chip per dose (D-069).
+  const medicines = useMemo(() => visible.filter((r) => r.category === "medicine"), [visible]);
+  const medsByDay = useMemo(() => {
+    const map = new Map<string, { doses: number; missed: number; names: { title: string; doses: number; missed: number }[] }>();
+    if (!now || dates.length === 0) return map;
+    for (const r of medicines) {
+      for (const [date, d] of medicineDays(r, history[r.id] ?? [], dates[0], dates[dates.length - 1], now, zone)) {
+        const day = map.get(date) ?? { doses: 0, missed: 0, names: [] };
+        day.doses += d.doses;
+        day.missed += d.missed;
+        day.names.push({ title: r.title, ...d });
+        map.set(date, day);
+      }
+    }
+    return map;
+  }, [medicines, history, dates, now, zone]);
+
   const byDay = useMemo(() => {
     const map = new Map<string, Place[]>();
     if (!now || dates.length === 0) return map;
     const from = dates[0];
     const until = dates[dates.length - 1];
     for (const r of visible) {
+      if (r.category === "medicine") continue;
       for (const p of calendarPlacements(r, history[r.id] ?? [], from, until, now, zone)) {
         const placed = withOverrides([p])[0] as Place;
         map.set(p.shownOn, [...(map.get(p.shownOn) ?? []), placed]);
@@ -142,6 +162,7 @@ export function CalendarView(data: ViewData) {
           ))}
           {dates.map((date) => {
             const places = byDay.get(date) ?? [];
+            const meds = medsByDay.get(date);
             const p = parts(date);
             const outside = p.month !== month;
             return (
@@ -149,18 +170,21 @@ export function CalendarView(data: ViewData) {
                 key={date}
                 type="button"
                 aria-pressed={date === day}
-                aria-label={`${formatDayHeading(p)}: ${places.length === 1 ? "1 Reminder" : `${places.length} Reminders`}`}
+                aria-label={`${formatDayHeading(p)}: ${places.length === 1 ? "1 Reminder" : `${places.length} Reminders`}${medsLabel(meds)}`}
                 onClick={() => setSelected(date)}
                 className={`flex min-h-16 min-w-0 flex-col gap-0.5 overflow-hidden rounded-lg border bg-surface p-1 text-left transition-colors sm:min-h-20 ${
                   date === day ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong"
                 } ${outside ? "opacity-45" : ""}`}
               >
-                <span
-                  className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums ${
-                    date === today ? "bg-accent text-on-accent" : "text-ink"
-                  }`}
-                >
-                  {p.day}
+                <span className="flex items-center justify-between gap-0.5">
+                  <span
+                    className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums ${
+                      date === today ? "bg-accent text-on-accent" : "text-ink"
+                    }`}
+                  >
+                    {p.day}
+                  </span>
+                  {meds && today ? <MedMarker meds={meds} date={date} today={today} /> : null}
                 </span>
                 {places.slice(0, 2).map((place) => (
                   <Chip key={place.key} place={place} people={people} now={now} zone={zone} />
@@ -174,13 +198,14 @@ export function CalendarView(data: ViewData) {
         <ul className="flex flex-col gap-1.5" aria-label={title}>
           {dates.map((date) => {
             const places = byDay.get(date) ?? [];
+            const meds = medsByDay.get(date);
             const p = parts(date);
             return (
               <li key={date}>
                 <button
                   type="button"
                   aria-pressed={date === day}
-                  aria-label={`${formatDayHeading(p)}: ${places.length === 1 ? "1 Reminder" : `${places.length} Reminders`}`}
+                  aria-label={`${formatDayHeading(p)}: ${places.length === 1 ? "1 Reminder" : `${places.length} Reminders`}${medsLabel(meds)}`}
                   onClick={() => setSelected(date)}
                   className={`grid w-full grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 rounded-xl border bg-surface p-2.5 text-left ${
                     date === day ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong"
@@ -191,7 +216,8 @@ export function CalendarView(data: ViewData) {
                     <span className={`text-lg tabular-nums ${date === today ? "text-accent" : "text-ink"}`}>{p.day}</span>
                   </span>
                   <span className="flex min-w-0 flex-wrap items-center gap-1">
-                    {places.length === 0 ? <span className="text-sm text-muted">Nothing</span> : null}
+                    {places.length === 0 && !meds ? <span className="text-sm text-muted">Nothing</span> : null}
+                    {meds && today ? <MedMarker meds={meds} date={date} today={today} /> : null}
                     {places.map((place) => (
                       <Chip key={place.key} place={place} people={people} now={now} zone={zone} large />
                     ))}
@@ -212,15 +238,51 @@ export function CalendarView(data: ViewData) {
             Add on this day
           </button>
         </div>
-        {chosen.length === 0 ? (
+        {chosen.length === 0 && !medsByDay.get(day) ? (
           <p className="rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-muted">Nothing on this day.</p>
-        ) : (
+        ) : null}
+        {chosen.length > 0 ? (
           <ul className="flex flex-col gap-2">{chosen.map((place) => kit.tile(place, reminderStatus(place, now, zone)))}</ul>
-        )}
+        ) : null}
+        {day === today && medicines.length ? (
+          <ul className="flex flex-col gap-2" aria-label="Today’s doses">
+            {withOverrides(medicines.flatMap((r) => occurrencesToShow(r, history[r.id] ?? [], now, zone)))
+              .filter((o) => o.dueDate === today)
+              .map((o) => kit.tile(o, reminderStatus(o, now, zone)))}
+          </ul>
+        ) : medsByDay.get(day) ? (
+          <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface text-sm" aria-label="Medicines this day">
+            {medsByDay.get(day)?.names.map((m) => (
+              <li key={m.title} className="flex justify-between gap-3 px-4 py-2.5">
+                <span className="font-semibold">{m.title}</span>
+                <span className={m.missed ? "font-semibold text-danger" : "text-muted"}>
+                  {m.doses === 1 ? "1 dose" : `${m.doses} doses`}
+                  {m.missed ? ` · ${m.missed} missed` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
 
       {kit.editor}
     </div>
+  );
+}
+
+function medsLabel(meds: { doses: number; missed: number } | undefined): string {
+  if (!meds) return "";
+  return `, ${meds.doses === 1 ? "1 medicine dose" : `${meds.doses} medicine doses`}${meds.missed ? `, ${meds.missed} missed` : ""}`;
+}
+
+/** One small marker a day for medicines, with a count; red on a day a dose was Missed (D-069). */
+function MedMarker({ meds, date, today }: { meds: { doses: number; missed: number }; date: string; today: string }) {
+  const tone: Tone = meds.missed ? "red" : date < today ? "done" : date === today ? "blue" : "neutral";
+  return (
+    <span aria-hidden="true" data-testid="medicine-marker" data-tone={tone} className="inline-flex items-center gap-0.5 text-[10px] font-bold text-muted tabular-nums">
+      <span className="h-1.5 w-3 rounded-full" style={{ background: DOT[tone] }} />
+      {meds.doses}
+    </span>
   );
 }
 

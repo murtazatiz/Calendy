@@ -31,7 +31,7 @@ self.addEventListener("notificationclick", (event) => {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: event.action, reminderId: data.reminderId, occurrence: data.occurrence }),
+        body: JSON.stringify({ action: event.action, reminderId: data.reminderId, occurrence: data.occurrence, time: data.time }),
       }),
     );
     return;
