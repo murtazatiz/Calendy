@@ -229,3 +229,10 @@ export async function emailSubjectsTo(address: string): Promise<string[]> {
   const body = (await res.json()) as { messages: { Subject: string }[] };
   return body.messages.map((m) => m.Subject);
 }
+
+/** What the database holds for someone's AI key (the server's encrypted value). */
+export async function storedAiKey(username: string): Promise<string | null> {
+  const [person] = (await asService(`profiles?username=eq.${username}&select=id`)) as { id: string }[];
+  const rows = (await asService(`ai_keys?person_id=eq.${person.id}&select=secret`)) as { secret: string }[];
+  return rows[0]?.secret ?? null;
+}

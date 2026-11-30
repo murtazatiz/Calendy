@@ -20,6 +20,8 @@ const webEnvPath = new URL("apps/web/.env.local", `file://${root}`);
 const previous = existsSync(webEnvPath) ? readFileSync(webEnvPath, "utf8") : "";
 const kept = (key) => previous.match(new RegExp(`^${key}=(.+)$`, "m"))?.[1];
 let vapid = { publicKey: kept("NEXT_PUBLIC_VAPID_PUBLIC_KEY"), privateKey: kept("VAPID_PRIVATE_KEY") };
+// The secret that encrypts AI keys (issue #20, ADR 0002): this computer's own, kept between runs.
+const aiKeySecret = kept("AI_KEY_SECRET") ?? (await import("node:crypto")).randomBytes(32).toString("base64");
 if (!vapid.publicKey || !vapid.privateKey) {
   const webPush = (await import("web-push")).default;
   vapid = webPush.generateVAPIDKeys();
@@ -38,6 +40,10 @@ const files = {
     ALERTS_SECRET: "local-alerts-secret",
     // Lets the automatic tests run the Alert sender with a pretend clock and a pretend sender.
     ALERTS_ALLOW_TEST_CLOCK: "1",
+    AI_KEY_SECRET: aiKeySecret,
+    // Pretend AI providers for local runs and tests: keys containing "good" work, others don't,
+    // and documents are read from saved sample answers (no real AI calls, no cost).
+    AI_PROVIDER_STUB: "1",
   },
   // 10.0.2.2 is how the Android emulator reaches this computer. On a real phone,
   // replace it with this computer's address on your Wi-Fi network.

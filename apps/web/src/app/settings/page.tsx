@@ -6,7 +6,10 @@ import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/button";
 import { PersonBadge } from "@/components/person-badge";
 import { ViewSkeleton } from "@/components/view-skeleton";
+import { AiKeySetting } from "@/features/ai/ai-key-setting";
+import { getAiKeyStatus } from "@/features/ai/queries";
 import { AlertsSetting } from "@/features/alerts/alerts-prompt";
+import { getMyHouseholds } from "@/features/households/queries";
 import { type AlertTimes, AlertTimesSetting } from "@/features/settings/alert-times";
 import { WeekStartSetting } from "@/features/settings/week-start";
 import { createClient } from "@/lib/supabase/server";
@@ -28,6 +31,7 @@ async function Settings() {
   if (!person.profile) redirect("/welcome");
   const { profile } = person;
   const colour = PERSON_COLOURS.find((c) => c.id === profile.colour);
+  const [aiStatus, households] = await Promise.all([getAiKeyStatus(), getMyHouseholds(person.id)]);
 
   return (
     <AppShell profile={profile} isAdmin={person.isAdmin} current="/settings">
@@ -67,6 +71,17 @@ async function Settings() {
           When Alerts arrive
         </h2>
         <AlertTimesSetting initial={await alertTimes(person.id)} />
+      </section>
+
+      <section aria-labelledby="ai-settings" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <h2 id="ai-settings" className="mb-1 font-display text-2xl font-semibold">
+          AI
+        </h2>
+        <p className="mb-4 text-muted">
+          Optional. With your own AI key, Calendy can read bills, warranty cards and prescriptions and suggest
+          Reminders for you to check. Everything works by hand without one.
+        </p>
+        <AiKeySetting status={aiStatus} households={households.map((h) => ({ id: h.id, name: h.name }))} personId={person.id} />
       </section>
 
       <form action="/auth/sign-out" method="post">

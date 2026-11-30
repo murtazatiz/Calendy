@@ -205,6 +205,11 @@ The owner's words, unedited:
   - insurance policies → renewal Reminder
 - **D-024 · 2026-11-28** · For links, AI reads pages anyone can open (product pages, event pages, public notices). For pages behind a login, such as an Amazon order, the app asks the user to upload a screenshot or PDF instead.
 - **D-025 · 2026-11-28** · AI keys are stored encrypted on the server, so a key works on every device the user signs in on. A key is never shown again after saving and never written to logs. See `docs/adr/0002-ai-keys-stored-encrypted-on-server.md`.
+- **D-111 · 2026-12-01 · Claude's choices while building #20** · How AI keys work (the owner can change any of this):
+  - Settings has an AI section: pick Claude, ChatGPT or Gemini, paste the key, and Calendy checks it with that provider (by listing its models, which costs nothing) before saving. It then says only which provider's key is saved and since when; no characters of the key are ever shown.
+  - The key is encrypted with AES-256-GCM using a secret kept in the web server's settings; the database holds only the encrypted value, which neither app can read.
+  - A person can share their key with one of their Households; its Members then see "Asha shares a Claude key with Home". A person's own key is used before a shared one.
+  - Local runs and the automatic tests use pretend providers, so tests never make real AI calls or cost anything.
 - **D-050 · 2026-11-29** · Each Suggestion appears as a card with the Document's photo alongside what the AI found, one line per proposed Item or Reminder. Each line can be unticked or edited; **Approve** saves the ticked lines and **Dismiss** discards the Suggestion. Undecided Suggestions wait in a **To review** list.
 - **D-051 · 2026-11-29** · Documents come in through a camera and upload button available everywhere in the app, on every phone. On Android, Calendy also appears in the phone's share menu (iPhone doesn't allow this for websites; see Facts checked). With the native Android app (D-075), this is the app's own share option. Later: a personal forwarding email address for bills that arrive by email.
 - **D-110 · 2026-12-01 · Claude's choices while building #18** · How Items and Documents work (the owner can change any of this):

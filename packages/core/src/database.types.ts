@@ -43,6 +43,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"ai_keys": {
+                  Row: {
+                    "created_at": string,"person_id": string,"provider": string,"secret": string,"shared_household_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"person_id": string,"provider": string,"secret": string,"shared_household_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"person_id"?: string,"provider"?: string,"secret"?: string,"shared_household_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_keys_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ai_keys_shared_household_id_fkey"
+      columns: ["shared_household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"alert_log": {
                   Row: {
                     "delivered": number,"fire_at": string,"key": string,"person_id": string | null,"reminder_id": string | null,"sent_at": string
@@ -475,6 +501,11 @@ isOneToOne: false
                            },
 "save_push_subscription":
 { Args: { "auth": string,"endpoint": string,"p256dh": string,"user_agent": string }; Returns: undefined
+                           },
+"shared_ai_keys":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "household_id": string,"owner_id": string,"owner_name": string,"provider": string
+            }[]
                            },
 "shares_household_with":
 { Args: { "person": string }; Returns: boolean
