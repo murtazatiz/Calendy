@@ -207,6 +207,11 @@ The owner's words, unedited:
 - **D-025 · 2026-11-28** · AI keys are stored encrypted on the server, so a key works on every device the user signs in on. A key is never shown again after saving and never written to logs. See `docs/adr/0002-ai-keys-stored-encrypted-on-server.md`.
 - **D-050 · 2026-11-29** · Each Suggestion appears as a card with the Document's photo alongside what the AI found, one line per proposed Item or Reminder. Each line can be unticked or edited; **Approve** saves the ticked lines and **Dismiss** discards the Suggestion. Undecided Suggestions wait in a **To review** list.
 - **D-051 · 2026-11-29** · Documents come in through a camera and upload button available everywhere in the app, on every phone. On Android, Calendy also appears in the phone's share menu (iPhone doesn't allow this for websites; see Facts checked). With the native Android app (D-075), this is the app's own share option. Later: a personal forwarding email address for bills that arrive by email.
+- **D-110 · 2026-12-01 · Claude's choices while building #18** · How Items and Documents work (the owner can change any of this):
+  - An Item has a name, a kind (appliance, gadget, vehicle, ID document, insurance, subscription, other), and optional brand, model, purchase date, warranty or renewal date, number and notes. A Private Item, with its files, is visible only to whoever added it (Items have no Assignee).
+  - Adding a warranty date offers "Remind me before it ends", which makes a Warranty Reminder linked to the Item. The Item page lists its Reminders and what was done on them, and can add one (a service for appliances and vehicles, a renewal for policies and documents).
+  - Files are photos (JPEG, PNG, WebP, HEIC) and PDFs up to 20 MB, kept in private storage; they open through links that last 5 minutes. Whoever added a file can remove it; deleting an Item deletes its files.
+  - The camera button at the top of every screen takes a photo or picks a file, then files it with something new for My Stuff, something already there, or a Reminder. Reminders show their files in their form.
 
 ### Technology
 

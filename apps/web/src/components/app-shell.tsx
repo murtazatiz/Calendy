@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TimeZoneSync } from "@/features/alerts/time-zone-sync";
+import { UploadButton } from "@/features/items/upload-button";
 import type { Profile } from "@/lib/person";
 import { PersonBadge } from "./person-badge";
 import { Wordmark } from "./wordmark";
@@ -11,6 +12,7 @@ const VIEWS = [
   { href: "/today", label: "Today" },
   { href: "/calendar", label: "Calendar" },
   { href: "/list", label: "List" },
+  { href: "/stuff", label: "My Stuff" },
   { href: "/household", label: "Household" },
   { href: "/admin", label: "Admin" },
 ] as const;
@@ -49,6 +51,7 @@ export function AppShell({
           })}
         </nav>
         <div className="flex items-center gap-2">
+          <UploadButton />
           <Link
             href="/settings"
             aria-label="Settings"

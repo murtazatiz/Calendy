@@ -30,6 +30,9 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, use
 import { fieldClass } from "@/components/auth-shell";
 import { Button } from "@/components/button";
 import type { Household } from "@/features/households/queries";
+import { reminderDocuments } from "@/features/items/actions";
+import { DocumentList } from "@/features/items/document-list";
+import type { DocumentInfo } from "@/features/items/queries";
 import { deleteReminder, resolveOne, saveReminder, snoozeAlert } from "./actions";
 import { RepeatHistory } from "./repeat-history";
 import type { Reminder } from "./queries";
@@ -106,6 +109,7 @@ export function ReminderEditor({
   personId,
   defaultHouseholdId,
   defaultDate,
+  preset,
   onClose,
   onSaved,
   onDeleted,
@@ -119,6 +123,8 @@ export function ReminderEditor({
   defaultHouseholdId: string;
   /** A date to start a new Reminder on, e.g. the day picked on the Calendar. */
   defaultDate?: string;
+  /** Starting values for a new Reminder, e.g. linked to an Item. */
+  preset?: Partial<ReminderDraft>;
   onClose: () => void;
   onSaved: (householdId: string, message: string) => void;
   onDeleted: (reminder: Reminder) => void;
@@ -127,7 +133,12 @@ export function ReminderEditor({
   const ids = useId();
   const [original] = useState<ReminderDraft | null>(() => (reminder ? draftFrom(reminder, occurrence) : null));
   const [draft, setDraft] = useState<ReminderDraft>(
-    () => original ?? { ...newDraft(defaultHouseholdId, personId), dueDate: defaultDate ?? "" },
+    () =>
+      original ?? {
+        ...newDraft(defaultHouseholdId, personId, (preset?.category as CategoryId | undefined) ?? "todo"),
+        dueDate: defaultDate ?? "",
+        ...preset,
+      },
   );
   // Asking "just this one, or all future ones?" for a repeating Reminder (issue #9).
   const [askScope, setAskScope] = useState(false);
@@ -560,6 +571,8 @@ export function ReminderEditor({
 
         {reminder?.repeat ? <RepeatHistory reminder={reminder} recent={history} people={household.members} personId={personId} /> : null}
 
+        {reminder ? <ReminderFiles reminder={reminder} personId={personId} /> : null}
+
         {problem && !["title", "dueDate", "dueTime", "notes", "repeatEvery", "repeatUnit", "doseTimes", "stock", "courseDays"].includes(problem.field ?? "") ? (
           <p role="alert" className="text-sm text-danger">
             {problem.message}
@@ -729,6 +742,36 @@ function MedicineFields({
         {error("stock")}
       </div>
     </fieldset>
+  );
+}
+
+/** Files kept with a Reminder, e.g. the bill itself (issue #18). */
+function ReminderFiles({ reminder, personId }: { reminder: Reminder; personId: string }) {
+  const [docs, setDocs] = useState<DocumentInfo[] | null>(null);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let live = true;
+    reminderDocuments(reminder.id).then((d) => live && setDocs(d));
+    return () => {
+      live = false;
+    };
+  }, [reminder.id, version]);
+  return (
+    <section aria-labelledby="reminder-files" className="flex flex-col gap-2">
+      <h3 id="reminder-files" className="text-sm font-semibold">
+        Files
+      </h3>
+      {docs ? (
+        <DocumentList
+          documents={docs}
+          personId={personId}
+          target={{ householdId: reminder.householdId, reminderId: reminder.id }}
+          onChange={() => setVersion((v) => v + 1)}
+        />
+      ) : (
+        <p className="text-sm text-muted">Loading…</p>
+      )}
+    </section>
   );
 }
 

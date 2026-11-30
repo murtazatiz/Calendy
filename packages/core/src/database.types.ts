@@ -95,6 +95,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"documents": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"file_name": string,"file_path": string,"household_id": string,"id": string,"item_id": string | null,"mime_type": string,"reminder_id": string | null,"size_bytes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"file_name": string,"file_path": string,"household_id": string,"id"?: string,"item_id"?: string | null,"mime_type": string,"reminder_id"?: string | null,"size_bytes": number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"file_name"?: string,"file_path"?: string,"household_id"?: string,"id"?: string,"item_id"?: string | null,"mime_type"?: string,"reminder_id"?: string | null,"size_bytes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "documents_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"household_members": {
                   Row: {
                     "household_id": string,"joined_at": string,"person_id": string
@@ -193,6 +231,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"items": {
+                  Row: {
+                    "brand": string | null,"created_at": string,"created_by": string | null,"household_id": string,"id": string,"is_private": boolean,"kind": string,"model": string | null,"name": string,"notes": string | null,"policy_number": string | null,"purchase_date": string | null,"updated_at": string,"warranty_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand"?: string | null,"created_at"?: string,"created_by"?: string | null,"household_id": string,"id"?: string,"is_private"?: boolean,"kind": string,"model"?: string | null,"name": string,"notes"?: string | null,"policy_number"?: string | null,"purchase_date"?: string | null,"updated_at"?: string,"warranty_until"?: string | null
+                  }
+                  Update: {
+                    "brand"?: string | null,"created_at"?: string,"created_by"?: string | null,"household_id"?: string,"id"?: string,"is_private"?: boolean,"kind"?: string,"model"?: string | null,"name"?: string,"notes"?: string | null,"policy_number"?: string | null,"purchase_date"?: string | null,"updated_at"?: string,"warranty_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "items_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "items_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"member_labels": {
                   Row: {
                     "label": string,"owner_id": string,"person_id": string,"updated_at": string
@@ -281,14 +345,14 @@ isOneToOne: false
                   ]
                 },"reminders": {
                   Row: {
-                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string
+                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"item_id": string | null,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title": string,"updated_at"?: string
+                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title"?: string,"updated_at"?: string
+                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -314,6 +378,12 @@ isOneToOne: false
       columns: ["household_id"]
 isOneToOne: false
       referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "items"
       referencedColumns: ["id"]
     }
                   ]

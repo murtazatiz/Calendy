@@ -64,7 +64,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function useFilter(householdIds: string[]): [HouseholdFilter, (next: HouseholdFilter) => void] {
+export function useFilter(householdIds: string[]): [HouseholdFilter, (next: HouseholdFilter) => void] {
   const raw = useSyncExternalStore(subscribe, readStored, () => null);
   const filter = useMemo(() => readFilter(raw, householdIds), [raw, householdIds]);
   const set = useCallback((next: HouseholdFilter) => {

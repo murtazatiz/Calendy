@@ -34,6 +34,8 @@ export interface ReminderDraft {
   courseDays: string;
   /** For a new medicine starting today: the local time it was added ("HH:MM"), or "". */
   firstDoseAfter?: string;
+  /** The Item it belongs to, e.g. the AC for "AC service" (issue #18). */
+  itemId?: string | null;
 }
 
 export interface CleanReminder {
@@ -54,6 +56,7 @@ export interface CleanReminder {
   stock: number | null;
   repeat_until: string | null;
   first_dose_after?: string | null;
+  item_id?: string | null;
 }
 
 export const DOSE_TIMES_MAX = 6;
@@ -151,6 +154,7 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
       stock,
       repeat_until: course !== null && dueDate ? addDays(dueDate, course - 1) : null,
       ...(doses.length && draft.firstDoseAfter ? { first_dose_after: draft.firstDoseAfter } : {}),
+      ...(draft.itemId ? { item_id: draft.itemId } : {}),
     },
   };
 }
