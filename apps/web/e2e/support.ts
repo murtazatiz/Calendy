@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 
@@ -71,4 +71,67 @@ export async function completeWelcome(page: Page, name: string, username: string
 /** The page's own error message (Next.js also adds an empty, hidden "alert" for screen readers). */
 export function errorMessage(page: Page) {
   return page.locator('p[role="alert"]');
+}
+
+/** Welcome screen, then the Household step: creates their Household and lands on Today. */
+export async function setUpPerson(page: Page, name: string, username: string, household = "Home") {
+  await completeWelcome(page, name, username);
+  await expect(page).toHaveURL(/\/start$/);
+  await page.getByLabel("Name your Household").fill(household);
+  await page.getByRole("button", { name: "Create Household" }).click();
+  await expect(page).toHaveURL(/\/today$/);
+}
+
+/** A date `offset` days from today in India, as a date field takes it ("2026-11-30"). */
+export function dayFromToday(offset: number): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10);
+}
+
+export interface NewReminder {
+  title: string;
+  category?: string;
+  date?: string;
+  time?: string;
+  /** Switch Important on or off, if it differs from the Category's default. */
+  important?: boolean;
+  forWhom?: string;
+  isPrivate?: boolean;
+}
+
+/** Adds a Reminder through the "Add Reminder" sheet. */
+export async function addReminder(page: Page, r: NewReminder) {
+  await page.getByRole("button", { name: "Add Reminder" }).click();
+  const sheet = page.getByRole("dialog", { name: "New Reminder" });
+  await sheet.getByLabel("What is it?").fill(r.title);
+  if (r.category) await pickCategory(page, r.category);
+  if (r.date) await sheet.getByLabel("Date", { exact: true }).fill(r.date);
+  if (r.time) await sheet.getByLabel(/^Time/).fill(r.time);
+  if (r.important !== undefined) {
+    const toggle = sheet.getByRole("switch", { name: "Important" });
+    if ((await toggle.getAttribute("aria-checked")) !== String(r.important)) await toggle.click();
+  }
+  if (r.forWhom) await sheet.getByLabel("Who’s it for?").selectOption({ label: r.forWhom });
+  if (r.isPrivate) await sheet.getByRole("switch", { name: "Private" }).click();
+  await sheet.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(sheet).toBeHidden();
+}
+
+export async function pickCategory(page: Page, label: string) {
+  // The radio button itself is visually hidden; people tap its chip (the label).
+  const radio = page.getByRole("radio", { name: label, exact: true });
+  await page.getByRole("dialog").locator("label", { has: radio }).click();
+  await expect(page.getByRole("dialog").getByRole("radio", { name: label, exact: true })).toBeChecked();
+}
+
+/** One of Today's groups, e.g. "Needs attention". */
+export function group(page: Page, name: string) {
+  return page.getByRole("region", { name: new RegExp(`^${name}`) });
+}
+
+/** A Reminder's tile, found by its title. */
+export function tile(scope: Page | Locator, title: string) {
+  const page = "keyboard" in scope ? scope : scope.page();
+  return scope.getByRole("listitem").filter({ has: page.getByText(title, { exact: true }) });
 }

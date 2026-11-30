@@ -119,6 +119,27 @@ html {
   }
 }
 
+/* The add and edit sheet rises into place, over a softly dimmed page. */
+.sheet[open] {
+  animation: sheet-up 0.45s var(--ease-out-soft);
+}
+.sheet[open]::backdrop {
+  background: rgb(15 26 21 / 0.42);
+  backdrop-filter: blur(2px);
+  animation: fade-in 0.3s ease-out;
+}
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The hand-drawn line under "remember." draws itself. */
 .draw {
   stroke-dasharray: 1;
@@ -245,6 +266,10 @@ html {
     opacity: 1 !important;
     transform: none !important;
     stroke-dashoffset: 0 !important;
+  }
+  .sheet[open],
+  .sheet[open]::backdrop {
+    animation: none;
   }
   .marquee-track {
     animation: none;

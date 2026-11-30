@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { completeWelcome, errorMessage, latestEmailTo, newPerson, signInLinkIn, signInWithCode } from "./support";
+import { completeWelcome, errorMessage, latestEmailTo, newPerson, setUpPerson, signInLinkIn, signInWithCode } from "./support";
 
-// Issue #2: sign in, pick a Username and colour, see an empty Today.
+// Issue #2: sign in, pick a Username and colour, create a Household (#5), see an empty Today.
 
 test("a new person signs in with the emailed code, sets themselves up, and lands on an empty Today", async ({
   page,
@@ -15,6 +15,14 @@ test("a new person signs in with the emailed code, sets themselves up, and lands
 
   await signInWithCode(page, asha.email);
   await completeWelcome(page, "Asha", asha.username);
+
+  // No Household is made for them: they choose to create one (D-071).
+  await expect(page).toHaveURL(/\/start$/);
+  await page.goto("/today");
+  await expect(page).toHaveURL(/\/start$/);
+  await expect(page.getByRole("heading", { name: "Your Household" })).toBeVisible();
+  await page.getByLabel("Name your Household").fill("Home");
+  await page.getByRole("button", { name: "Create Household" }).click();
 
   await expect(page).toHaveURL(/\/today$/);
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
@@ -78,7 +86,7 @@ test("Usernames must be well formed and nobody else's", async ({ page, browser }
   const first = newPerson("kiran");
   await signInWithCode(page, first.email);
   await completeWelcome(page, "Kiran", first.username);
-  await expect(page).toHaveURL(/\/today$/);
+  await expect(page).toHaveURL(/\/start$/);
 
   const second = await browser.newPage();
   const late = newPerson("lata");
@@ -99,7 +107,7 @@ test("one person can stay signed in on two devices at once", async ({ browser })
   const sam = newPerson("sam");
   const laptop = await browser.newPage();
   await signInWithCode(laptop, sam.email);
-  await completeWelcome(laptop, "Sam", sam.username);
+  await setUpPerson(laptop, "Sam", sam.username);
   await expect(laptop.getByText("Nothing for today yet, Sam.")).toBeVisible();
 
   const phone = await (await browser.newContext()).newPage();

@@ -1,0 +1,60 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { Profile } from "@/lib/person";
+import { PersonBadge } from "./person-badge";
+import { Wordmark } from "./wordmark";
+
+// The frame around the signed-in app: wordmark, the views, and who's signed in.
+
+const VIEWS = [
+  { href: "/today", label: "Today" },
+  { href: "/household", label: "Household" },
+] as const;
+
+export function AppShell({
+  profile,
+  current,
+  children,
+}: {
+  profile: Profile;
+  current: (typeof VIEWS)[number]["href"];
+  children: ReactNode;
+}) {
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-5">
+        <Wordmark href="/today" />
+        <nav aria-label="Views" className="order-last flex w-full gap-1 rounded-full bg-sage p-1 sm:order-none sm:w-auto">
+          {VIEWS.map((view) => {
+            const active = view.href === current;
+            return (
+              <Link
+                key={view.href}
+                href={view.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex-1 rounded-full px-4 py-1.5 text-center text-sm font-semibold transition-colors sm:flex-none ${
+                  active ? "bg-surface text-ink shadow-[0_1px_3px_rgb(26_43_35/0.12)]" : "text-muted hover:text-ink"
+                }`}
+              >
+                {view.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="flex items-center gap-2">
+          <PersonBadge name={profile.name} colour={profile.colour} />
+          <div className="hidden text-right leading-tight md:block">
+            <p className="text-sm font-semibold">{profile.name}</p>
+            <p className="text-xs text-muted">@{profile.username}</p>
+          </div>
+          <form action="/auth/sign-out" method="post">
+            <button type="submit" className="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:text-ink">
+              Sign out
+            </button>
+          </form>
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col gap-6 pt-2 pb-20">{children}</main>
+    </div>
+  );
+}

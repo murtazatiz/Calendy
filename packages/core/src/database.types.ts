@@ -23,7 +23,85 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "household_members": {
+                  Row: {
+                    "household_id": string,"joined_at": string,"person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "household_id": string,"joined_at"?: string,"person_id": string
+                  }
+                  Update: {
+                    "household_id"?: string,"joined_at"?: string,"person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "household_members_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "household_members_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"household_requests": {
+                  Row: {
+                    "answered_at": string | null,"created_at": string,"household_id": string,"id": string,"person_id": string,"requested_by": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"created_at"?: string,"household_id": string,"id"?: string,"person_id": string,"requested_by"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"created_at"?: string,"household_id"?: string,"id"?: string,"person_id"?: string,"requested_by"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "household_requests_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "household_requests_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "household_requests_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"households": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "households_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "colour": string,"created_at": string,"id": string,"name": string,"updated_at": string,"username": string
                   }
@@ -37,13 +115,79 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"reminders": {
+                  Row: {
+                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"done_at": string | null,"done_by": string | null,"due_date": string | null,"due_time": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"notes": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_date"?: string | null,"due_time"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"notes"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_date"?: string | null,"due_time"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"notes"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminders_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_done_by_fkey"
+      columns: ["done_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "username_available":
+            "answer_household_request":
+{ Args: { "accept": boolean,"request": string }; Returns: undefined
+                           },
+"create_household":
+{ Args: { "household_name": string }; Returns: string
+                           },
+"household_pending_requests":
+{ Args: { "target": string }; Returns: {
+              "created_at": string,"id": string,"name": string,"username": string
+            }[]
+                           },
+"is_member":
+{ Args: { "target": string }; Returns: boolean
+                           },
+"is_member_of":
+{ Args: { "person": string,"target": string }; Returns: boolean
+                           },
+"my_household_requests":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "asked_by_name": string,"asked_by_username": string,"created_at": string,"household_id": string,"household_name": string,"id": string
+            }[]
+                           },
+"request_household_member":
+{ Args: { "target": string,"who": string }; Returns: string
+                           },
+"shares_household_with":
+{ Args: { "person": string }; Returns: boolean
+                           },
+"username_available":
 { Args: { "candidate": string }; Returns: boolean
                            }
           }

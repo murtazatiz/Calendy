@@ -3,10 +3,16 @@ import { isPersonColour, type PersonColourId } from "@calendy/core";
 import { connection } from "next/server";
 import { createClient } from "./supabase/server";
 
+export interface Profile {
+  name: string;
+  username: string;
+  colour: PersonColourId;
+}
+
 export interface Person {
   id: string;
   email: string;
-  profile: { name: string; username: string; colour: PersonColourId } | null;
+  profile: Profile | null;
 }
 
 /**

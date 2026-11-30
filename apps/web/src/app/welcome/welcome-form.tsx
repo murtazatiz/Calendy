@@ -72,7 +72,7 @@ export function WelcomeForm({ personId }: { personId: string }) {
       }
       return;
     }
-    router.replace("/today");
+    router.replace("/start");
     router.refresh();
   }
 

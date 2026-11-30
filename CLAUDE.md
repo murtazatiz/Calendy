@@ -2,7 +2,7 @@
 
 A life-admin app, as a web app and a native Android app: families sign in and keep track of what they need to do or remember (medicines, bills, appliance servicing, warranties) and of the things they own. AI reads uploaded bills, documents and links and proposes reminders, using each user's own AI key.
 
-**Status: building.** Done: #2 (skeleton) and #29 (homepage and sign-in design). #3 (go live) is underway: the web app is live at https://calendy-eight.vercel.app (D-094); Google sign-in works there (D-095); the Android test build is still to come. Next after that: #4 (invite links).
+**Status: building.** Done: #2 (skeleton) and #29 (homepage and sign-in design). #3 (go live) is underway: the web app is live at https://calendy-eight.vercel.app (D-094); Google sign-in works there (D-095); the Android test build is still to come. Per D-097, #5 (Households), #6 (first Reminder) and #7 (late things) come before #4: they are built and live on the web (D-098 to D-100). Next: the same three in the Android app, then its test build (#3), then #4 (invite links). Keep #5 to #7 open until Android has them.
 
 ## Build tasks
 
@@ -14,6 +14,7 @@ The work is split into 29 GitHub issues in `murtazatiz/Calendy`, #2 to #30, each
 - The look follows D-088 (the owner's Framer design) and D-089 (the motion). Colours live only in `packages/core/src/tokens.ts`; the web app's motion pieces are in `apps/web/src/components/motion.tsx`.
 - `packages/core` holds what both apps share, chiefly the Reminder rules. Put logic there, test it there, and keep the apps thin.
 - `README.md` has the commands. Before calling work done, run `pnpm check`, plus `pnpm test:db` and `pnpm test:e2e` when the database or the web app changed.
+- A new migration must also reach the live database: run `pnpm db:push:live` (D-100) before pushing code that needs it, because every push republishes the web app.
 - Local Supabase runs in Docker. In a cloud session where Docker isn't running, start it with `dockerd` in the background first.
 
 ## Context

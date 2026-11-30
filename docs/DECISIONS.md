@@ -64,6 +64,7 @@ The owner's words, unedited:
 - **D-094 · 2026-11-30** · Calendy's web app is live at https://calendy-eight.vercel.app, on Vercel's free plan. The Vercel project "calendy" is linked to the GitHub repository, so every push to the default branch republishes it. Its database is the owner's Supabase project "Calendy" (Mumbai, free plan). Sign-ins return to the live address. Keys for both services are stored as network secrets on the owner's cloud environment, never in the repository.
 - **D-095 · 2026-11-30 · owner's setup** · Google sign-in on the live site runs in Google's "Testing" mode: only Google accounts on its Test users list (up to 100) can sign in, which serves as the invite list until #4. The owner adds testers in Google Auth Platform → Audience → Test users. Publishing it for everyone needs a privacy policy page and branding first. Until Calendy has its own domain, Google's sign-in page names the Supabase address instead of "Calendy". The owner signed in this way on the live site on 2026-11-30: Google, then the welcome screen, then Today.
 - **D-096 · 2026-11-30** · On Supabase's free plan without our own email sender, the live site's sign-in email uses Supabase's standard design, which has a link but no code (new free projects can't change email templates since June 2026). The sign-in screen tells people to type the code or open the link. The custom code-and-button email (D-087) returns once Calendy has a domain and an email sender.
+- **D-097 · 2026-11-30 · owner's decision** · Build order changes: Households and Reminders (#5, #6, #7) come before the invite links (#4). Google's Test users list already keeps Calendy private (D-095), and testers need something to try. The web app gets them first, for testers; the Android app follows before its test build.
 
 ### Households and people
 
@@ -79,6 +80,12 @@ The owner's words, unedited:
 - **D-059 · 2026-11-29** · Anyone on Calendy can create a Household (one each, D-062) and add people to it. The Admin's control is over who joins Calendy at all.
 - **D-066 · 2026-11-29** · Joining a Household moves nothing: the person keeps their own Household and everything in it. Any Item or Reminder can be moved ("Move to…") to another Household its creator belongs to. (Replaces the round 6 Q2 answer, which assumed people could only be in one Household.)
 - **D-071 · 2026-11-29** · At first sign-in, a new person either creates their Household or accepts an invite to someone else's. No empty Household is created automatically.
+- **D-099 · 2026-11-30 · Claude's choice while building #5–#7** · How Households and Reminders work in the first build (the owner can change any of this):
+  - After the welcome screen comes a Household step: create one (named "Home" unless changed) or answer the requests waiting there. Today opens only once the person belongs to a Household (D-071).
+  - "Ask to join" says plainly when no one on Calendy has that Username or email, so a typo is caught. The trade-off: a Member can tell whether an email address is on Calendy.
+  - Only a Reminder's creator can make it Private or Shared again. Any Member can change everything else on a Shared Reminder (D-036), and the database records who marked it Done and when, using its own clock (D-020).
+  - New Reminders go into the Household used last on that device (D-070), until the Household filter (D-067) is built.
+  - Leaving a Household, removing Members and renaming a Household come in later tasks.
 - **D-061 · 2026-11-29** · When someone leaves a Household, the Shared things they created stay with it. Their Private things in it are deleted, after a warning and a chance to download them.
 - **D-036 · 2026-11-29** · New Items and Reminders are Shared by default, and any can be made Private. **Private** means visible to its creator and its Assignee (see D-057). All Members can view and edit Shared things. Only the person who created a Household can remove its Members.
 - **D-046 · 2026-11-29** · **Private** means visible only to the people involved: its creator, its Assignee and its Watchers. `Superseded by D-057` (Watchers were dropped in D-056).
@@ -141,6 +148,7 @@ The owner's words, unedited:
 - **D-070 · 2026-11-29** · New Items and Reminders go into the Household picked in the filter; on All, the one used last. It can be changed while adding, including in a Suggestion.
 - **D-086 · 2026-11-29 · owner's decision** · Calendy has search, from a search button at the top of every view in both apps. It finds Reminders (title and notes), Items (name and details) and Documents (file name, plus the text AI read from them when it made a Suggestion). Results are grouped into Reminders, Items and Documents, obey the visibility rule, and follow the Household filter, with one tap to search all Households. (The owner asked for search; Claude chose these details, which the owner can change.)
 - **D-072 · 2026-11-29** · Weeks start on Monday (changeable in settings). Today includes a "Coming up · next 7 days" group. The List ends with what was done in the last 7 days.
+- **D-098 · 2026-11-30 · Claude's choice while building #5–#7** · Today's groups, top to bottom: **Needs attention**, Later today, **Anytime** (to-dos with no date), Coming up · next 7 days, **Further ahead** (folded away until tapped, so something added for next month doesn't seem to vanish before the List view exists), and Done today. Within Needs attention, red comes before amber, then whatever is most days late. Passed appointments, and medicines Missed on earlier days, leave Today. Until Alerts are built, a medicine counts as Missed 2 hours after its time (D-031). (The owner can change any of this.)
 
 ### Items and documents
 
@@ -175,6 +183,7 @@ The owner's words, unedited:
 - **D-078 · 2026-11-29** · Automatic tests check five areas: the Reminder rules; who can see what (enforced by the database); the Alert sender (right person, right minute, exactly once); AI Suggestions (using saved sample AI answers); and a few complete journeys, in the browser and in the Android app.
 - **D-079 · 2026-11-29** · The PRD is saved as `docs/PRD.md` (the copy every session reads) and published as a GitHub issue in the Calendy repository, labelled `ready-for-agent`. Published 2026-11-29: https://github.com/murtazatiz/Calendy/issues/1
 - **D-080 · 2026-11-29** · Supabase's free plan is used while building. Before anyone relies on Calendy for medicines, it moves to the Pro plan (USD 25 a month) for backups and to avoid pausing.
+- **D-100 · 2026-11-30** · Database changes reach the live Supabase project with `pnpm db:push:live`, which applies any migrations it doesn't have yet, each in one transaction together with its record. Households and Reminders went live this way on 2026-11-30, just before the web app that uses them.
 
 ## Facts checked
 

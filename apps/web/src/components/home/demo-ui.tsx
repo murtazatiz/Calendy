@@ -1,30 +1,11 @@
-import type { PersonColourId } from "@calendy/core";
+import type { PersonColourId, Tone } from "@calendy/core";
+import { Pill } from "../pill";
 import type { ReactNode } from "react";
 
 // Small pieces of the Calendy app, drawn for the homepage the way the owner's design shows them.
 
-export type Tone = "red" | "amber" | "blue" | "neutral" | "done";
-
-const pillTone: Record<Tone, string> = {
-  red: "bg-(--pill-red-bg) text-(--pill-red-ink)",
-  amber: "bg-(--pill-amber-bg) text-(--pill-amber-ink)",
-  blue: "bg-(--pill-blue-bg) text-(--pill-blue-ink)",
-  neutral: "bg-(--pill-neutral-bg) text-(--pill-neutral-ink)",
-  done: "bg-(--pill-neutral-bg) text-(--pill-neutral-ink)",
-};
-
-export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${pillTone[tone]}`}>
-      {tone === "done" ? (
-        <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3" fill="none" stroke="currentColor" strokeWidth={1.6}>
-          <path d="M2.5 6.5l2.2 2.2L9.5 3.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : null}
-      {children}
-    </span>
-  );
-}
+export type { Tone } from "@calendy/core";
+export { Pill };
 
 /** A Reminder tile: stripe in the creator's colour, title, details, status pill (design C, D-060). */
 export function Tile({

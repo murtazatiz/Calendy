@@ -10,6 +10,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3000",
     trace: "off",
+    // Calendy's first users are in India (D-026); the tests' dates are worked out in this zone.
+    timezoneId: "Asia/Kolkata",
   },
   projects: [
     { name: "laptop", use: { ...devices["Desktop Chrome"] } },
