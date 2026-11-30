@@ -1,5 +1,6 @@
 "use client";
 
+import { inviteProblem, isInviteStatus } from "@calendy/core";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { fieldClass as field } from "@/components/auth-shell";
@@ -14,6 +15,8 @@ export function SignInForm() {
   const params = useSearchParams();
   const linkExpired = params.get("link") === "expired";
   const googleFailed = params.get("google") === "failed";
+  const inviteIssue = params.get("invite");
+  const invited = params.get("invited") === "1";
   const [step, setStep] = useState<Step>({ kind: "email" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -23,7 +26,9 @@ export function SignInForm() {
       ? "That sign-in button has expired or was already used. Ask for a new code."
       : googleFailed
         ? "Google sign-in didn’t finish. Try again, or use your email."
-        : null,
+        : isInviteStatus(inviteIssue) && inviteIssue !== "valid"
+          ? inviteProblem(inviteIssue)
+          : null,
   );
 
   async function continueWithGoogle() {
@@ -94,6 +99,12 @@ export function SignInForm() {
           <h1 className="display text-[2.75rem] text-ink">Sign in to Calendy</h1>
           <p className="text-[17px] text-muted">We’ll email you a code. No password needed.</p>
         </div>
+        {invited ? (
+          <p role="status" className="rounded-2xl bg-sage px-4 py-3 text-[15px] text-ink">
+            <strong className="font-semibold">You’re invited.</strong> Sign in with Google or your email to set up
+            your account.
+          </p>
+        ) : null}
         <button
           type="button"
           onClick={continueWithGoogle}

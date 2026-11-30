@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
@@ -45,8 +48,47 @@ export function newPerson(prefix: string) {
   return { email: `${prefix}.${id}@example.com`, username: `${prefix}_${id}`.slice(0, 20) };
 }
 
-/** Asks for a sign-in code on the sign-in screen and types it in. */
-export async function signInWithCode(page: Page, email: string) {
+/** The local Supabase's address and its service key (a standard local-only key). */
+let local: { url: string; key: string } | undefined;
+function localSupabase() {
+  if (!local) {
+    let root = process.cwd();
+    while (!existsSync(join(root, "supabase", "config.jsonc")) && dirname(root) !== root) root = dirname(root);
+    const status = JSON.parse(
+      execFileSync("pnpm", ["exec", "supabase", "status", "-o", "json"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
+    ) as { API_URL: string; SECRET_KEY: string };
+    local = { url: status.API_URL, key: status.SECRET_KEY };
+  }
+  return local;
+}
+
+async function asService(path: string, init: RequestInit = {}) {
+  const { url, key } = localSupabase();
+  const res = await fetch(`${url}/rest/v1/${path}`, {
+    ...init,
+    headers: { apikey: key, "Content-Type": "application/json", Prefer: "return=representation", ...init.headers },
+  });
+  if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+/** A fresh invite link's secret, as if the Admin had made one (issue #4). */
+export async function newInviteToken(): Promise<string> {
+  return (await asService("rpc/issue_invite", { method: "POST", body: JSON.stringify({ by_person: null }) })) as string;
+}
+
+/** Makes someone Calendy's Admin. */
+export async function makeAdmin(username: string) {
+  const [person] = (await asService(`profiles?username=eq.${username}&select=id`)) as { id: string }[];
+  await asService("admins", { method: "POST", body: JSON.stringify({ person_id: person.id }) });
+}
+
+/**
+ * Asks for a sign-in code on the sign-in screen and types it in. New people open an
+ * invite link first (issue #4), unless `invited` is false.
+ */
+export async function signInWithCode(page: Page, email: string, { invited = true } = {}) {
+  if (invited) await page.goto(`/invite/${await newInviteToken()}`);
   await page.goto("/sign-in");
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();

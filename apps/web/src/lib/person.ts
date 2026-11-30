@@ -13,6 +13,8 @@ export interface Person {
   id: string;
   email: string;
   profile: Profile | null;
+  /** Calendy's Admin, who invites new people (issue #4). */
+  isAdmin: boolean;
 }
 
 /**
@@ -27,11 +29,10 @@ export async function getCurrentPerson(): Promise<Person | null> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("name, username, colour")
-    .eq("id", auth.user.id)
-    .maybeSingle();
+  const [{ data: profile }, { data: isAdmin }] = await Promise.all([
+    supabase.from("profiles").select("name, username, colour").eq("id", auth.user.id).maybeSingle(),
+    supabase.rpc("is_admin"),
+  ]);
 
   return {
     id: auth.user.id,
@@ -40,5 +41,6 @@ export async function getCurrentPerson(): Promise<Person | null> {
       profile && isPersonColour(profile.colour)
         ? { name: profile.name, username: profile.username, colour: profile.colour }
         : null,
+    isAdmin: isAdmin === true,
   };
 }

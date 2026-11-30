@@ -28,7 +28,7 @@ async function Today() {
 
   return (
     <ToastProvider>
-      <AppShell profile={person.profile} current="/today">
+      <AppShell profile={person.profile} isAdmin={person.isAdmin} current="/today">
         <div className="flex flex-col gap-1">
           <DayHeading />
           <TodayView
@@ -45,7 +45,7 @@ async function Today() {
 
 function TodaySkeleton() {
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6 sm:px-8" aria-busy="true">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-8" aria-busy="true">
       <div className="h-7 w-28 rounded-md bg-line" />
       <div className="mt-6 h-10 w-40 rounded-md bg-line" />
       <div className="h-36 rounded-2xl bg-line" />

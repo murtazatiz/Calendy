@@ -9,23 +9,27 @@ import { Wordmark } from "./wordmark";
 const VIEWS = [
   { href: "/today", label: "Today" },
   { href: "/household", label: "Household" },
+  { href: "/admin", label: "Admin" },
 ] as const;
 
 export function AppShell({
   profile,
+  isAdmin = false,
   current,
   children,
 }: {
   profile: Profile;
+  /** Only Calendy's Admin sees the Admin view (issue #4). */
+  isAdmin?: boolean;
   current: (typeof VIEWS)[number]["href"];
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] sm:px-8">
+    <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-5">
         <Wordmark href="/today" />
         <nav aria-label="Views" className="order-last flex w-full gap-1 rounded-full bg-sage p-1 sm:order-none sm:w-auto">
-          {VIEWS.map((view) => {
+          {VIEWS.filter((view) => isAdmin || view.href !== "/admin").map((view) => {
             const active = view.href === current;
             return (
               <Link

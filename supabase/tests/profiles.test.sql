@@ -8,6 +8,10 @@ values
   ('11111111-1111-1111-1111-111111111111', 'asha@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'ravi@example.com');
 
+-- Both were invited (issue #4).
+insert into public.invites (token_hash, used_by)
+values ('test-invite-asha', '11111111-1111-1111-1111-111111111111'), ('test-invite-ravi', '22222222-2222-2222-2222-222222222222');
+
 -- Act as Asha.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);

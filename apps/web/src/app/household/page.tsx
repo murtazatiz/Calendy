@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Household" };
 
 export default function HouseholdPage() {
   return (
-    <Suspense fallback={<div className="mx-auto min-h-dvh max-w-2xl" aria-busy="true" />}>
+    <Suspense fallback={<div className="mx-auto min-h-dvh max-w-3xl" aria-busy="true" />}>
       <Households />
     </Suspense>
   );
@@ -28,7 +28,7 @@ async function Households() {
   const createdOne = households.some((h) => h.createdBy === person.id);
 
   return (
-    <AppShell profile={person.profile} current="/household">
+    <AppShell profile={person.profile} isAdmin={person.isAdmin} current="/household">
       <h1 className="display text-[2.6rem] text-ink">{households.length > 1 ? "Your Households" : "Your Household"}</h1>
 
       {requests.length > 0 ? (

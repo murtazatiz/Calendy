@@ -35,6 +35,12 @@ The owner's words, unedited:
 - **D-034 · 2026-11-29** · The owner is Calendy's only **Admin**. Only the Admin can invite someone to start a new Household. `Superseded by D-044` (the Admin stays the only Admin).
 - **D-044 · 2026-11-29** · Only the Admin can invite people onto Calendy. Once someone has an account, any Member can add them to their Household.
 - **D-083 · 2026-11-29** · An invite to Calendy is a link the Admin shares however they like (e.g. WhatsApp). Each link works once and expires after 7 days.
+- **D-103 · 2026-12-01 · Claude's choices while building #4** · How invite links work (the owner can change any of this):
+  - The owner's account (@murtaza, the first on Calendy) is the Admin. An Admin page, shown only to the Admin, creates a link, copies it or opens WhatsApp with a ready message, lists the links the Admin made (waiting, used by whom, expired, cancelled) and cancels one.
+  - Opening a link remembers it in the browser while the person signs in; the link is used up when they set up their account. People who had accounts before invites existed keep them.
+  - Signing in without an invite shows "Calendy is invite-only for now" and sets nothing up. The sign-in service still notes the email address it sent a code to; no Calendy account or data is made.
+  - Until Calendy has its own email sender (D-091) and Google publishes the app (D-095), a new tester on the live site needs both an invite link and their Google account on Google's Test users list.
+  - The Android app gets invite links when it catches up (D-102).
 - **D-045 · 2026-11-29** · Each person picks a unique **Username** at sign-up (e.g. @murtaza). Members add people to their Household by Username or email, and the person must accept before they join, so nobody gets Alerts they didn't agree to.
 - **D-052 · 2026-11-29** · Anyone can download all their data: Reminders, Items and Documents. Anyone can delete their account: their Private things, including their Documents, are permanently deleted; things they Shared with a Household, including those Documents, stay with the Household, so the family's AC records survive. Reason: India's DPDP Act, and medicines are health information.
 - **D-053 · 2026-11-29** · The first version's screens are in English. AI reads Documents in any language, such as a Hindi electricity bill.

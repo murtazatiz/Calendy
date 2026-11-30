@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "household_members": {
+            "admins": {
+                  Row: {
+                    "created_at": string,"person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"person_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admins_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"household_members": {
                   Row: {
                     "household_id": string,"joined_at": string,"person_id": string
                   }
@@ -101,6 +121,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"invites": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"expires_at": string,"id": string,"revoked_at": string | null,"token_hash": string,"used_at": string | null,"used_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"revoked_at"?: string | null,"token_hash": string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"revoked_at"?: string | null,"token_hash"?: string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "colour": string,"created_at": string,"id": string,"name": string,"updated_at": string,"username": string
@@ -165,10 +205,22 @@ isOneToOne: false
 "create_household":
 { Args: { "household_name": string }; Returns: string
                            },
+"create_invite":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "household_pending_requests":
 { Args: { "target": string }; Returns: {
               "created_at": string,"id": string,"name": string,"username": string
             }[]
+                           },
+"invite_hash":
+{ Args: { "token": string }; Returns: string
+                           },
+"invite_status":
+{ Args: { "token": string }; Returns: string
+                           },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_member":
 { Args: { "target": string }; Returns: boolean
@@ -176,13 +228,30 @@ isOneToOne: false
 "is_member_of":
 { Args: { "person": string,"target": string }; Returns: boolean
                            },
+"issue_invite":
+{ Args: { "by_person": string }; Returns: string
+                           },
+"list_invites":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"expires_at": string,"id": string,"revoked_at": string,"used_at": string,"used_by_name": string,"used_by_username": string
+            }[]
+                           },
+"may_join":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "my_household_requests":
 { Args: Record<PropertyKey, never>; Returns: {
               "asked_by_name": string,"asked_by_username": string,"created_at": string,"household_id": string,"household_name": string,"id": string
             }[]
                            },
+"redeem_invite":
+{ Args: { "token": string }; Returns: string
+                           },
 "request_household_member":
 { Args: { "target": string,"who": string }; Returns: string
+                           },
+"revoke_invite":
+{ Args: { "invite": string }; Returns: undefined
                            },
 "shares_household_with":
 { Args: { "person": string }; Returns: boolean

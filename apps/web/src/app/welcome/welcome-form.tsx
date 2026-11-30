@@ -16,8 +16,9 @@ import { type FormEvent, useEffect, useState } from "react";
 import { fieldClass as field } from "@/components/auth-shell";
 import { Button } from "@/components/button";
 import { createClient } from "@/lib/supabase/client";
+import { setUpProfile } from "./actions";
 
-export function WelcomeForm({ personId }: { personId: string }) {
+export function WelcomeForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -59,17 +60,11 @@ export function WelcomeForm({ personId }: { personId: string }) {
     }
     setBusy(true);
     setError(null);
-    const { error } = await createClient()
-      .from("profiles")
-      .insert({ id: personId, name: cleanedName, username: normaliseUsername(username), colour });
-    if (error) {
+    const outcome = await setUpProfile({ name: cleanedName, username, colour });
+    if (!outcome.ok) {
       setBusy(false);
-      if (error.code === "23505") {
-        setLookup({ candidate: normaliseUsername(username), free: false });
-        setError("Someone just took that Username. Try another.");
-      } else {
-        setError("Something went wrong saving your details. Try again.");
-      }
+      if (outcome.taken) setLookup({ candidate: normaliseUsername(username), free: false });
+      setError(outcome.message);
       return;
     }
     router.replace("/start");
