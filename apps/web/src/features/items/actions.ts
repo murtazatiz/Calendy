@@ -1,9 +1,10 @@
 "use server";
 
-import { type CleanItem, checkItem, documentPath, documentProblem, type ItemDraft } from "@calendy/core";
+import { type AiProvider, type CleanItem, checkItem, documentPath, documentProblem, type ItemDraft } from "@calendy/core";
 import { refresh } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { getAiKeyStatus } from "@/features/ai/queries";
 import { type DocumentInfo, getReminderDocuments } from "./queries";
 
 // Items and Documents (issue #18). The database decides who may do what.
@@ -60,13 +61,15 @@ export async function startDocument(input: {
   householdId: string;
   itemId?: string | null;
   reminderId?: string | null;
+  /** A file for AI to read first: it's filed once its Suggestion is approved (issue #21). */
+  forAi?: boolean;
   fileName: string;
   mimeType: string;
   size: number;
 }): Promise<{ ok: true; id: string; path: string } | { ok: false; message: string }> {
   const problem = documentProblem({ type: input.mimeType, size: input.size });
   if (problem) return { ok: false, message: problem };
-  if (!input.itemId && !input.reminderId) return { ok: false, message: "Pick what this file belongs to." };
+  if (!input.itemId && !input.reminderId && !input.forAi) return { ok: false, message: "Pick what this file belongs to." };
   const id = crypto.randomUUID();
   const path = documentPath(input.householdId, id, input.fileName);
   const supabase = await createClient();
@@ -122,14 +125,23 @@ export async function uploadTargets(): Promise<{
   households: { id: string; name: string }[];
   items: { id: string; name: string; householdId: string }[];
   reminders: { id: string; title: string; householdId: string }[];
+  /** Which AI can read files for each Household: the person's own key, or one shared with it. */
+  ai: Record<string, AiProvider>;
 }> {
   const supabase = await createClient();
-  const [{ data: households }, { data: items }, { data: reminders }] = await Promise.all([
+  const [{ data: households }, { data: items }, { data: reminders }, keys] = await Promise.all([
     supabase.from("households").select("id, name").order("created_at"),
     supabase.from("items").select("id, name, household_id").order("name"),
     supabase.from("reminders").select("id, title, household_id").is("done_at", null).order("title").limit(200),
+    getAiKeyStatus(),
   ]);
+  const ai: Record<string, AiProvider> = {};
+  for (const h of households ?? []) {
+    const provider = keys.own?.provider ?? keys.shared.find((k) => k.householdId === h.id)?.provider;
+    if (provider) ai[h.id] = provider;
+  }
   return {
+    ai,
     households: (households ?? []).map((h) => ({ id: h.id, name: h.name })),
     items: (items ?? []).map((i) => ({ id: i.id, name: i.name, householdId: i.household_id })),
     reminders: (reminders ?? []).map((r) => ({ id: r.id, title: r.title, householdId: r.household_id })),

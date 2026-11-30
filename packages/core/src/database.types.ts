@@ -123,14 +123,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"file_name": string,"file_path": string,"household_id": string,"id": string,"item_id": string | null,"mime_type": string,"reminder_id": string | null,"size_bytes": number
+                    "ai_text": string | null,"created_at": string,"created_by": string | null,"file_name": string,"file_path": string,"household_id": string,"id": string,"item_id": string | null,"mime_type": string,"reminder_id": string | null,"size_bytes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"file_name": string,"file_path": string,"household_id": string,"id"?: string,"item_id"?: string | null,"mime_type": string,"reminder_id"?: string | null,"size_bytes": number
+                    "ai_text"?: string | null,"created_at"?: string,"created_by"?: string | null,"file_name": string,"file_path": string,"household_id": string,"id"?: string,"item_id"?: string | null,"mime_type": string,"reminder_id"?: string | null,"size_bytes": number
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"file_name"?: string,"file_path"?: string,"household_id"?: string,"id"?: string,"item_id"?: string | null,"mime_type"?: string,"reminder_id"?: string | null,"size_bytes"?: number
+                    "ai_text"?: string | null,"created_at"?: string,"created_by"?: string | null,"file_name"?: string,"file_path"?: string,"household_id"?: string,"id"?: string,"item_id"?: string | null,"mime_type"?: string,"reminder_id"?: string | null,"size_bytes"?: number
                   }
                   Relationships: [
                     {
@@ -413,6 +413,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"suggestions": {
+                  Row: {
+                    "created_at": string,"created_by": string,"document_id": string | null,"household_id": string,"id": string,"problem": string | null,"proposal": Json | null,"provider": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string,"document_id"?: string | null,"household_id": string,"id"?: string,"problem"?: string | null,"proposal"?: Json | null,"provider"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"document_id"?: string | null,"household_id"?: string,"id"?: string,"problem"?: string | null,"proposal"?: Json | null,"provider"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "suggestions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "suggestions_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "suggestions_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -444,6 +476,9 @@ isOneToOne: false
                            },
 "answer_household_request":
 { Args: { "accept": boolean,"request": string }; Returns: undefined
+                           },
+"approve_suggestion":
+{ Args: { "p_item"?: string,"p_reminder"?: string,"p_suggestion": string }; Returns: undefined
                            },
 "create_household":
 { Args: { "household_name": string }; Returns: string

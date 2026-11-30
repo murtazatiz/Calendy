@@ -32,6 +32,7 @@ export function ItemEditor({
   households,
   personId,
   defaultHouseholdId,
+  initial,
   onClose,
   onSaved,
 }: {
@@ -39,13 +40,15 @@ export function ItemEditor({
   households: Household[];
   personId: string;
   defaultHouseholdId: string;
+  /** Starting values for a new Item, e.g. a name from a file's name. */
+  initial?: Partial<ItemDraft>;
   onClose: () => void;
   onSaved: (message: string, id?: string) => void;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const ids = useId();
-  const [draft, setDraft] = useState<ItemDraft>(() => (item ? draftFrom(item) : newItemDraft(defaultHouseholdId)));
+  const [draft, setDraft] = useState<ItemDraft>(() => (item ? draftFrom(item) : { ...newItemDraft(defaultHouseholdId), ...initial }));
   const [remindWarranty, setRemindWarranty] = useState(true);
   const [problem, setProblem] = useState<{ message: string; field?: keyof ItemDraft } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);

@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { supabaseKey, supabaseUrl } from "./lib/supabase/env";
 
-const SIGNED_IN_ONLY = ["/today", "/calendar", "/list", "/stuff", "/settings", "/welcome", "/start", "/household", "/admin"];
+const SIGNED_IN_ONLY = ["/today", "/calendar", "/list", "/stuff", "/review", "/settings", "/welcome", "/start", "/household", "/admin"];
 
 /**
  * Runs before every page: keeps the sign-in session fresh, and sends signed-out visitors

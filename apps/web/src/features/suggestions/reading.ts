@@ -1,0 +1,50 @@
+import "server-only";
+import { AI_IMAGE_MAX_BYTES, AI_PDF_MAX_BYTES, type Database, isoDate, linesFromReading, localDateIn, readableByAi } from "@calendy/core";
+import { readDocument } from "@/features/ai/read";
+import { keyFor } from "@/features/ai/keys";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+// Reads a Suggestion's file with the AI and writes down what it found (issue #21). Runs on the
+// server after the person's request has been answered, so they can leave the page meanwhile;
+// To review shows the result when it's ready.
+
+export async function runReading(suggestionId: string): Promise<void> {
+  const db = createAdminClient();
+  const { data: s } = await db.from("suggestions").select("household_id, created_by, document_id, status").eq("id", suggestionId).maybeSingle();
+  if (!s || s.status !== "reading") return;
+
+  // Only a read that's still waiting is finished, so a Suggestion dismissed or filled in by
+  // hand meanwhile stays as the person left it.
+  const finish = async (patch: { status: "ready" | "failed"; provider?: string; problem?: string; proposal?: Database["public"]["Tables"]["suggestions"]["Update"]["proposal"] }) => {
+    await db.from("suggestions").update(patch).eq("id", suggestionId).eq("status", "reading");
+  };
+
+  const key = await keyFor(s.created_by, s.household_id);
+  if (!key) return finish({ status: "failed", problem: "no_key" });
+  const provider = key.provider;
+
+  const { data: doc } = s.document_id
+    ? await db.from("documents").select("file_path, file_name, mime_type, size_bytes").eq("id", s.document_id).maybeSingle()
+    : { data: null };
+  if (!doc || !s.document_id) return finish({ status: "failed", provider, problem: "failed" });
+  if (!readableByAi(doc.mime_type)) return finish({ status: "failed", provider, problem: "unsupported" });
+  if (doc.size_bytes > (doc.mime_type === "application/pdf" ? AI_PDF_MAX_BYTES : AI_IMAGE_MAX_BYTES)) {
+    return finish({ status: "failed", provider, problem: "too_big" });
+  }
+
+  const { data: blob } = await db.storage.from("documents").download(doc.file_path);
+  if (!blob) return finish({ status: "failed", provider, problem: "failed" });
+
+  // "Today" where the person is, so the first service lands on the right date for them.
+  const { data: profile } = await db.from("profiles").select("time_zone").eq("id", s.created_by).maybeSingle();
+  const today = isoDate(localDateIn(new Date(), profile?.time_zone || "Asia/Kolkata"));
+
+  const result = await readDocument(provider, key.apiKey, { bytes: Buffer.from(await blob.arrayBuffer()), mimeType: doc.mime_type, fileName: doc.file_name }, today);
+  if (!result.ok) return finish({ status: "failed", provider, problem: result.problem });
+
+  // What it read stays with the file, for search (#25).
+  if (result.reading.text) await db.from("documents").update({ ai_text: result.reading.text }).eq("id", s.document_id);
+  // Plain JSON: a Reading and its lines are strings, numbers and booleans only.
+  const proposal = JSON.parse(JSON.stringify({ reading: result.reading, lines: linesFromReading(result.reading, today) }));
+  await finish({ status: "ready", provider, proposal });
+}

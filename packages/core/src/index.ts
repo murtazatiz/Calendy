@@ -11,5 +11,6 @@ export * from "./reminder-rules/repeats";
 export * from "./reminder-rules/status";
 export * from "./reminder-rules/today";
 export * from "./reminder-rules/views";
+export * from "./suggestions";
 export * from "./tokens";
 export type { Database } from "./database.types";

@@ -1,16 +1,18 @@
 "use client";
 
-import { newItemDraft } from "@calendy/core";
+import { newItemDraft, providerLabel } from "@calendy/core";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { fieldClass } from "@/components/auth-shell";
 import { Button } from "@/components/button";
 import { useToast } from "@/components/toast";
+import { startReading } from "@/features/suggestions/actions";
 import { saveItem, uploadTargets } from "./actions";
 import { uploadDocument } from "./upload";
 
 type Targets = Awaited<ReturnType<typeof uploadTargets>>;
-type Belongs = "new" | "item" | "reminder";
+type Belongs = "ai" | "new" | "item" | "reminder";
 
 /** The camera-and-upload button in the top bar of every screen (D-051). */
 export function UploadButton() {
@@ -40,7 +42,7 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [targets, setTargets] = useState<Targets | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [belongs, setBelongs] = useState<Belongs>("new");
+  const [chosen, setBelongs] = useState<Belongs | null>(null);
   const [name, setName] = useState("");
   const [householdId, setHouseholdId] = useState("");
   const [itemId, setItemId] = useState("");
@@ -71,12 +73,24 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
     if (!name) setName(f.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").slice(0, 100));
   }
 
+  // AI reads the file when a key works for the Household (D-014); HEIC may still become a JPEG.
+  const aiProvider = targets?.ai[householdId] ?? null;
+  const aiCanRead = !!file && /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(file.type);
+  const belongs: Belongs = chosen === "ai" && !aiProvider ? "new" : (chosen ?? (aiProvider && aiCanRead ? "ai" : "new"));
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!file || !targets) return;
     setProblem(null);
     startTransition(async () => {
-      if (belongs === "new") {
+      if (belongs === "ai") {
+        const up = await uploadDocument(file, { householdId, forAi: true });
+        if (!up.ok) return setProblem(up.message);
+        const started = await startReading(up.id);
+        if (!started.ok) return setProblem(started.message);
+        dialog.current?.close();
+        router.push("/review");
+      } else if (belongs === "new") {
         const saved = await saveItem(null, { ...newItemDraft(householdId), name, kind: "other" });
         if (!saved.ok || !saved.id) return setProblem(saved.ok ? "Couldn’t add the Item." : saved.message);
         const up = await uploadDocument(file, { householdId, itemId: saved.id });
@@ -132,6 +146,15 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
           <>
             <fieldset className="flex flex-col gap-2">
               <legend className={`${label} mb-1`}>It belongs to</legend>
+              {aiProvider ? (
+                <label className="flex items-start gap-2 rounded-2xl bg-sage px-3.5 py-3 text-[15px]">
+                  <input type="radio" name="belongs" checked={belongs === "ai"} onChange={() => setBelongs("ai")} className="mt-1 size-4 accent-(--accent)" />
+                  <span>
+                    <span className="font-semibold">Let {providerLabel(aiProvider)} read it and suggest what to add</span>
+                    <span className="block text-sm text-muted">You’ll check everything before anything is saved.</span>
+                  </span>
+                </label>
+              ) : null}
               {(
                 [
                   ["new", "Something new for My Stuff"],
@@ -141,13 +164,32 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
               )
                 .filter(([b]) => (b === "item" ? targets.items.length : b === "reminder" ? targets.reminders.length : true))
                 .map(([b, text]) => (
-                  <label key={b} className="flex items-center gap-2 text-[15px]">
+                  <label key={b} className="flex items-center gap-2 px-3.5 text-[15px]">
                     <input type="radio" name="belongs" checked={belongs === b} onChange={() => setBelongs(b)} className="size-4 accent-(--accent)" />
                     {text}
                   </label>
                 ))}
+              {Object.keys(targets.ai).length === 0 ? (
+                <p className="mt-1 px-3.5 text-sm text-muted">
+                  Tip:{" "}
+                  <Link href="/settings#ai-settings" className="font-semibold text-accent underline-offset-4 hover:underline" onClick={() => dialog.current?.close()}>
+                    add an AI key in Settings
+                  </Link>{" "}
+                  and Calendy can read bills like this for you.
+                </p>
+              ) : null}
             </fieldset>
-            {belongs === "new" ? (
+            {belongs === "ai" ? (
+              targets.households.length > 1 ? (
+                <select aria-label="Household" className={`${fieldClass} appearance-auto`} value={householdId} onChange={(e) => setHouseholdId(e.target.value)}>
+                  {targets.households.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null
+            ) : belongs === "new" ? (
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="upload-name" className={label}>
                   What is it?
@@ -191,7 +233,13 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
 
         <div className="flex justify-end gap-2 border-t border-line pt-4">
           <Button type="button" variant="quiet" label="Cancel" onClick={() => dialog.current?.close()} />
-          <Button type="submit" label="Save" busy={pending} busyLabel="Uploading…" disabled={!file || !targets || (belongs === "new" && !name.trim())} />
+          <Button
+            type="submit"
+            label={belongs === "ai" ? "Read it" : "Save"}
+            busy={pending}
+            busyLabel="Uploading…"
+            disabled={!file || !targets || (belongs === "new" && !name.trim())}
+          />
         </div>
       </form>
     </dialog>

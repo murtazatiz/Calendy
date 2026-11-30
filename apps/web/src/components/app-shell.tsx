@@ -1,8 +1,10 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { TimeZoneSync } from "@/features/alerts/time-zone-sync";
 import { UploadButton } from "@/features/items/upload-button";
+import { countToReview } from "@/features/suggestions/queries";
 import type { Profile } from "@/lib/person";
+import { Arrow } from "./button";
 import { PersonBadge } from "./person-badge";
 import { Wordmark } from "./wordmark";
 
@@ -26,7 +28,7 @@ export function AppShell({
   profile: Profile;
   /** Only Calendy's Admin sees the Admin view (issue #4). */
   isAdmin?: boolean;
-  current: (typeof VIEWS)[number]["href"] | "/settings";
+  current: (typeof VIEWS)[number]["href"] | "/settings" | "/review";
   children: ReactNode;
 }) {
   return (
@@ -61,15 +63,38 @@ export function AppShell({
           >
             <PersonBadge name={profile.name} colour={profile.colour} />
           </Link>
-          <form action="/auth/sign-out" method="post">
-            <button type="submit" className="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:text-ink">
-              Sign out
-            </button>
-          </form>
         </div>
       </header>
-      <main className="flex flex-1 flex-col gap-6 pt-2 pb-20">{children}</main>
+      <main className="flex flex-1 flex-col gap-6 pt-2 pb-20">
+        {current === "/review" ? null : (
+          <Suspense fallback={null}>
+            <ReviewBanner />
+          </Suspense>
+        )}
+        {children}
+      </main>
       <TimeZoneSync current={profile.timeZone} />
     </div>
+  );
+}
+
+/** To review (D-050): on every screen while Suggestions wait for a decision. */
+async function ReviewBanner() {
+  const count = await countToReview();
+  if (!count) return null;
+  return (
+    <Link
+      href="/review"
+      className="group -mb-2 flex items-center justify-between gap-3 rounded-2xl bg-sage px-4 py-3 text-[15px] ring-1 ring-line transition-colors hover:ring-accent"
+    >
+      <span>
+        <span className="font-semibold text-accent">To review</span>
+        <span className="text-muted">
+          {" "}
+          · {count === 1 ? "1 Suggestion from AI is" : `${count} Suggestions from AI are`} waiting for you
+        </span>
+      </span>
+      <Arrow />
+    </Link>
   );
 }

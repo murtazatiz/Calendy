@@ -37,8 +37,9 @@ test("a new person signs in with the emailed code, sets themselves up, and lands
   await page.goto("/welcome");
   await expect(page).toHaveURL(/\/today$/);
 
-  // Signing out goes home, and Today is closed to signed-out visitors.
-  await page.getByRole("button", { name: "Sign out" }).click();
+  // Signing out (in Settings) goes home, and Today is closed to signed-out visitors.
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Sign out of Calendy" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/today");
   await expect(page).toHaveURL(/\/sign-in$/);

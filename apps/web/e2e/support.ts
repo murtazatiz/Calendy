@@ -236,3 +236,22 @@ export async function storedAiKey(username: string): Promise<string | null> {
   const rows = (await asService(`ai_keys?person_id=eq.${person.id}&select=secret`)) as { secret: string }[];
   return rows[0]?.secret ?? null;
 }
+
+/** The words AI read from someone's uploaded file, as kept on its Document (issue #21). */
+export async function aiTextOf(fileName: string): Promise<string | null> {
+  const rows = (await asService(`documents?file_name=eq.${encodeURIComponent(fileName)}&select=ai_text&order=created_at.desc&limit=1`)) as { ai_text: string | null }[];
+  return rows[0]?.ai_text ?? null;
+}
+
+/** Saves an AI key in Settings (local runs use pretend providers: keys containing "good" work). */
+export async function saveAiKey(page: Page, provider: "Claude" | "ChatGPT" | "Gemini", key: string) {
+  await page.goto("/settings");
+  const ai = page.getByRole("region", { name: "AI" });
+  const replace = ai.getByRole("button", { name: "Replace key" });
+  await expect(ai.getByRole("button", { name: "Save key" }).or(replace)).toBeVisible();
+  if (await replace.isVisible()) await replace.click();
+  await ai.getByRole("group", { name: "Which AI" }).locator("label", { hasText: provider }).click();
+  await ai.getByLabel(`Your ${provider} key`).fill(key);
+  await ai.getByRole("button", { name: "Save key" }).click();
+  await expect(ai).toContainText(`Your ${provider} key is saved`);
+}
