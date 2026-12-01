@@ -1,4 +1,5 @@
 import "server-only";
+import { AI_SAMPLES, type SampleName } from "@calendy/core/ai-samples";
 
 // Recorded provider answers for local runs and the automatic tests (AI_PROVIDER_STUB=1, D-078).
 // The real SDKs send their requests to this pretend `fetch` instead of the internet, so the
@@ -6,43 +7,24 @@ import "server-only";
 //
 // What comes back depends on words in the uploaded file's name, which every request includes:
 //   "badkey" a rejected key · "nocredit" an empty account · "busy" an overloaded provider
-//   "refuse" a declined request · "nothing" a file with nothing to set up · "slow" a late answer
-//   anything else: the LG split AC bill below.
-
-const AC_BILL = {
-  document_kind: "purchase_bill",
-  text: "CROMA - Infiniti Retail Ltd, Andheri West, Mumbai. TAX INVOICE No. CRM/2026/118734 Date: 14/03/2026. LG 1.5 Ton 5 Star AI DUAL Inverter Split AC RS-Q19YNZE Qty 1 ₹46,990.00. Installation ₹1,500.00. Total ₹48,490.00. Warranty: 1 year comprehensive, 10 years on compressor.",
-  item_name: "LG split AC",
-  item_kind: "appliance",
-  brand: "LG",
-  model: "RS-Q19YNZE",
-  seller: "Croma",
-  purchase_date: "2026-03-14",
-  warranty_months: 12,
-  warranty_until: "",
-  warranty_stated: true,
-  service_every_months: 6,
-  service_what: "AC service",
-};
-
-const NOTHING = {
-  document_kind: "other",
-  text: "Happy birthday Asha! Love, Ravi",
-  item_name: "",
-  item_kind: "other",
-  brand: "",
-  model: "",
-  seller: "",
-  purchase_date: "",
-  warranty_months: 0,
-  warranty_until: "",
-  warranty_stated: false,
-  service_every_months: 0,
-  service_what: "",
-};
+//   "refuse" a declined request · "slow" a late answer
+//   and the sample answer (packages/core/src/ai-samples.ts): "warranty-card", "service-receipt",
+//   "electricity", "hindi", "credit-card", "insurance", "prescription", "nothing", or else the
+//   LG split AC bill.
 
 type Provider = "anthropic" | "openai" | "google";
-type Case = "ok" | "nothing" | "badkey" | "nocredit" | "busy" | "refuse";
+type Failure = "badkey" | "nocredit" | "busy" | "refuse";
+
+const SAMPLES: [string, SampleName][] = [
+  ["warranty-card", "warrantyCard"],
+  ["service-receipt", "serviceReceipt"],
+  ["hindi", "hindiBill"],
+  ["electricity", "electricityBill"],
+  ["credit-card", "creditCardBill"],
+  ["insurance", "insurancePolicy"],
+  ["prescription", "prescription"],
+  ["nothing", "nothing"],
+];
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -159,9 +141,9 @@ export const recordedFetch: typeof fetch = async (input, init) => {
   // The file name sits in the request's words; the file itself is base64 and can't match these.
   const name = /file is called “([^”]*)”/.exec(body)?.[1]?.toLowerCase() ?? "";
   if (name.includes("slow")) await new Promise((resolve) => setTimeout(resolve, 4000));
-  const which: Case = (["badkey", "nocredit", "busy", "refuse", "nothing"] as const).find((w) => name.includes(w)) ?? "ok";
-  if (which === "ok") return answer(provider, AC_BILL);
-  if (which === "nothing") return answer(provider, NOTHING);
-  if (which === "refuse") return refusal(provider);
-  return failure(provider, which);
+  const trouble = (["badkey", "nocredit", "busy", "refuse"] as const).find((w) => name.includes(w)) as Failure | undefined;
+  if (trouble === "refuse") return refusal(provider);
+  if (trouble) return failure(provider, trouble);
+  const sample = SAMPLES.find(([word]) => name.includes(word))?.[1] ?? "acBill";
+  return answer(provider, AI_SAMPLES[sample]);
 };

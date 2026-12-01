@@ -36,8 +36,18 @@ describe("Checking a Reminder before saving", () => {
         dose_times: null,
         stock: null,
         repeat_until: null,
+        amount: null,
+        currency: null,
       },
     });
+  });
+
+  it("keeps the amount on Bills and Renewals, in rupees unless said otherwise (issue #22)", () => {
+    expect(checkDraft(draft({ category: "bill", amount: "₹2,340.50" }))).toMatchObject({ ok: true, value: { amount: 2340.5, currency: "INR" } });
+    expect(checkDraft(draft({ category: "renewal", amount: "12.99", currency: "USD" }))).toMatchObject({ ok: true, value: { amount: 12.99, currency: "USD" } });
+    expect(checkDraft(draft({ category: "bill", amount: "" }))).toMatchObject({ ok: true, value: { amount: null, currency: null } });
+    expect(checkDraft(draft({ category: "chore", amount: "500" }))).toMatchObject({ ok: true, value: { amount: null } });
+    expect(checkDraft(draft({ category: "bill", amount: "a lot" }))).toMatchObject({ ok: false, field: "amount" });
   });
 
   it("allows a plain to-do with no date (D-010)", () => {

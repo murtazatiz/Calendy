@@ -82,8 +82,8 @@ select lives_ok(
   $$ delete from public.suggestions where id = '5a000000-0000-0000-0000-000000000002' $$,
   'Dismissing someone else''s Suggestion runs'
 );
-insert into public.items (id, household_id, name, kind)
-values ('eeeeeeee-0000-0000-0000-0000000000a2', 'aaaaaaaa-0000-0000-0000-000000000000', 'Ravi''s bike', 'vehicle');
+insert into public.items (id, household_id, name, kind, is_private)
+values ('eeeeeeee-0000-0000-0000-0000000000a2', 'aaaaaaaa-0000-0000-0000-000000000000', 'Ravi''s passport', 'id_document', true);
 
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
 select throws_ok(
@@ -109,7 +109,7 @@ values ('eeeeeeee-0000-0000-0000-0000000000a1', 'aaaaaaaa-0000-0000-0000-0000000
 select throws_ok(
   $$ select public.approve_suggestion('5a000000-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-0000000000a2') $$,
   '42501', null,
-  'A Suggestion is only filed with something its owner added'
+  'A Suggestion is only filed with something its owner can see (not another Member''s Private Item)'
 );
 select lives_ok(
   $$ select public.approve_suggestion('5a000000-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-0000000000a1') $$,

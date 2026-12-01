@@ -118,7 +118,8 @@ function InviteRow({ invite, now }: { invite: Invite; now: Date | null }) {
           {status ? <span aria-hidden="true" className={`size-2 rounded-full ${dot[status.state]}`} /> : null}
           {status?.text}
         </p>
-        <p className="text-sm text-muted">Created {dateFormat.format(new Date(invite.createdAt))}</p>
+        {/* In the browser's own time zone, so only once it's running there (the server's clock differs). */}
+        <p className="text-sm text-muted">{now ? `Created ${dateFormat.format(new Date(invite.createdAt))}` : "\u00a0"}</p>
         {problem ? (
           <p role="alert" className="text-sm text-danger">
             {problem}

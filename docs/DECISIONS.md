@@ -210,6 +210,16 @@ The owner's words, unedited:
   - The key is encrypted with AES-256-GCM using a secret kept in the web server's settings; the database holds only the encrypted value, which neither app can read.
   - A person can share their key with one of their Households; its Members then see "Asha shares a Claude key with Home". A person's own key is used before a shared one.
   - Local runs and the automatic tests use pretend providers, so tests never make real AI calls or cost anything.
+- **D-114 · 2026-12-01 · Claude's choices while building #22** · How AI reads more kinds of paper (the owner can change any of this):
+  - **Warranty cards and service receipts land on the right Item**: Calendy compares what AI read with the Household's Items (same model or policy number, or the same brand and kind with a name in common). The card then says "My Stuff · already there", and "Which Item" lets the person pick another or make a new one. A warranty card moves the Item's warranty date and its one Warranty Reminder; it never adds a second.
+  - **Service receipts** are recorded as Done on the day of the service, shown in the Item's History ("AC service: done on 25 Nov 2026"). The servicing Reminder moves to the next service: the date on the receipt, or counted from the service date. If the Item has no servicing Reminder yet, one is made (a Rolling repeat).
+  - **Utility, phone, internet and credit-card bills** become a one-off Bill Reminder for each bill, with the total amount due (not the minimum) and the due date. A bill marked as already paid is proposed unticked.
+  - **Insurance policies** become an Item for the policy (or last year's, found by its number) and a Renewal Reminder with the premium.
+  - **Amounts**: Bills and Renewals can carry an amount, shown on their tiles ("Bill · ₹2,340") and editable in the form. Rupees unless the document says otherwise; written the Indian way (₹1,23,456).
+  - **Indian formats**: amounts with lakhs, dates written day first (15/12/2026), and digits in Indian scripts (१५/१२/२०२६) are all read correctly, even if an AI copies them as printed. A bill in Hindi or another language says "Read by Claude, from Hindi"; its own words are kept for search.
+  - Prescriptions are recognised, and the card says medicines from prescriptions come next (#23).
+  - Approve now saves everything in one step in the database, so a failure never leaves half of it saved.
+  - The Item page shows each Reminder's date, amount and repeat.
 - **D-050 · 2026-11-29** · Each Suggestion appears as a card with the Document's photo alongside what the AI found, one line per proposed Item or Reminder. Each line can be unticked or edited; **Approve** saves the ticked lines and **Dismiss** discards the Suggestion. Undecided Suggestions wait in a **To review** list.
 - **D-051 · 2026-11-29** · Documents come in through a camera and upload button available everywhere in the app, on every phone. On Android, Calendy also appears in the phone's share menu (iPhone doesn't allow this for websites; see Facts checked). With the native Android app (D-075), this is the app's own share option. Later: a personal forwarding email address for bills that arrive by email.
 - **D-110 · 2026-12-01 · Claude's choices while building #18** · How Items and Documents work (the owner can change any of this):

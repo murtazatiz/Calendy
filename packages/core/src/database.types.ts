@@ -371,14 +371,14 @@ isOneToOne: false
                   ]
                 },"reminders": {
                   Row: {
-                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"item_id": string | null,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string
+                    "amount": number | null,"assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"currency": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"item_id": string | null,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title": string,"updated_at"?: string
+                    "amount"?: number | null,"assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title"?: string,"updated_at"?: string
+                    "amount"?: number | null,"assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -536,6 +536,9 @@ isOneToOne: false
                            },
 "save_push_subscription":
 { Args: { "auth": string,"endpoint": string,"p256dh": string,"user_agent": string }; Returns: undefined
+                           },
+"save_suggestion":
+{ Args: { "p_household": string,"p_item": Json,"p_reminders": Json,"p_suggestion": string }; Returns: string
                            },
 "shared_ai_keys":
 { Args: Record<PropertyKey, never>; Returns: {

@@ -1,6 +1,7 @@
 // What a person types when adding or editing a Reminder, checked the same way in both apps
 // before it goes to the database (which checks it again).
 
+import { amountCurrency, parseAmount } from "../formats";
 import { category, isCategory, type CategoryId } from "./categories";
 import { addDays, defaultRepeatKind, isRepeatKind, isRepeatUnit, REPEAT_EVERY_MAX, type RepeatKind, type RepeatUnit } from "./repeats";
 
@@ -36,6 +37,10 @@ export interface ReminderDraft {
   firstDoseAfter?: string;
   /** The Item it belongs to, e.g. the AC for "AC service" (issue #18). */
   itemId?: string | null;
+  /** How much a Bill or Renewal costs, as typed ("2340.50"), or "" (issue #22). */
+  amount?: string;
+  /** Its currency, e.g. "INR" (D-026: rupees unless said otherwise). */
+  currency?: string;
 }
 
 export interface CleanReminder {
@@ -57,6 +62,8 @@ export interface CleanReminder {
   repeat_until: string | null;
   first_dose_after?: string | null;
   item_id?: string | null;
+  amount?: number | null;
+  currency?: string | null;
 }
 
 export const DOSE_TIMES_MAX = 6;
@@ -131,6 +138,9 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
     return { ok: false, field: "courseDays", message: `A Course is 1 to ${COURSE_DAYS_MAX} days.` };
   }
   const dose = medicine ? draft.dose.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  const amountTyped = takesAmount(draft.category) ? (draft.amount ?? "").trim() : "";
+  const amount = amountTyped ? parseAmount(amountTyped) : null;
+  if (amountTyped && amount === null) return { ok: false, field: "amount", message: "That amount doesn’t look right. Type just the number, like 2340.50." };
   if (!draft.householdId) return { ok: false, field: "householdId", message: "Pick a Household." };
   if (!draft.assigneeId) return { ok: false, field: "assigneeId", message: "Pick who it’s for." };
 
@@ -155,8 +165,15 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
       repeat_until: course !== null && dueDate ? addDays(dueDate, course - 1) : null,
       ...(doses.length && draft.firstDoseAfter ? { first_dose_after: draft.firstDoseAfter } : {}),
       ...(draft.itemId ? { item_id: draft.itemId } : {}),
+      amount,
+      currency: amount === null ? null : amountCurrency(amountTyped, draft.currency),
     },
   };
+}
+
+/** Bills and Renewals can say how much they cost (issue #22). */
+export function takesAmount(cat: string): boolean {
+  return cat === "bill" || cat === "renewal";
 }
 
 function isRealDate(value: string): boolean {

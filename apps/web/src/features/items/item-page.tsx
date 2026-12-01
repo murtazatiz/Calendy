@@ -1,9 +1,12 @@
 "use client";
 
 import {
+  describeRepeat,
   deviceTimeZone,
-  formatDayHeading,
+  formatAmount,
+  isoDate,
   itemKindLabel,
+  localDateIn,
   occurrencesToShow,
   reminderStatus,
   shortDate,
@@ -119,7 +122,18 @@ export function ItemPageView({ page, households, personId }: { page: ItemPage; h
               const status = now && current ? reminderStatus(current, now, zone) : null;
               return (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                  <span className="font-semibold">{r.title}</span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{r.title}</span>
+                    <span className="block text-[13px] text-muted">
+                      {[
+                        (current?.dueDate ?? r.dueDate) ? shortDate(current?.dueDate ?? r.dueDate ?? "") : null,
+                        r.amount !== null ? formatAmount(r.amount, r.currency ?? "INR") : null,
+                        r.repeat ? describeRepeat(r.repeat) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
                   {status ? (
                     <Pill tone={status.tone} size="md">
                       {status.text}
@@ -142,14 +156,12 @@ export function ItemPageView({ page, households, personId }: { page: ItemPage; h
             History
           </h2>
           <ul className="flex flex-col gap-1.5 text-[15px]">
-            {history.map((h) => {
-              const [y, m, d] = h.dueDate.split("-").map(Number);
-              return (
-                <li key={h.id}>
-                  {h.reminderTitle}: done for {formatDayHeading({ year: y, month: m, day: d, weekday: new Date(Date.UTC(y, m - 1, d)).getUTCDay() })}
-                </li>
-              );
-            })}
+            {history.map((h) => (
+              // The day it was really done: for a service receipt, the day of the service (issue #22).
+              <li key={h.id}>
+                {h.reminderTitle}: done{now ? ` on ${shortDate(isoDate(localDateIn(new Date(h.at), zone)))}` : ""}
+              </li>
+            ))}
           </ul>
         </section>
       ) : null}

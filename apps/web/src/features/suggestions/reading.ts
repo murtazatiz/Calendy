@@ -1,5 +1,5 @@
 import "server-only";
-import { AI_IMAGE_MAX_BYTES, AI_PDF_MAX_BYTES, type Database, isoDate, linesFromReading, localDateIn, readableByAi } from "@calendy/core";
+import { AI_IMAGE_MAX_BYTES, AI_PDF_MAX_BYTES, type Database, type ItemRef, isItemKind, isoDate, linesFromReading, localDateIn, readableByAi } from "@calendy/core";
 import { readDocument } from "@/features/ai/read";
 import { keyFor } from "@/features/ai/keys";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -44,7 +44,15 @@ export async function runReading(suggestionId: string): Promise<void> {
 
   // What it read stays with the file, for search (#25).
   if (result.reading.text) await db.from("documents").update({ ai_text: result.reading.text }).eq("id", s.document_id);
+  // The Household's Items this person can see, so a warranty card or receipt finds the right one.
+  const { data: itemRows } = await db
+    .from("items")
+    .select("id, household_id, name, kind, brand, model, policy_number, is_private, created_by")
+    .eq("household_id", s.household_id);
+  const items: ItemRef[] = (itemRows ?? [])
+    .filter((i) => !i.is_private || i.created_by === s.created_by)
+    .map((i) => ({ id: i.id, householdId: i.household_id, name: i.name, kind: isItemKind(i.kind) ? i.kind : "other", brand: i.brand, model: i.model, policyNumber: i.policy_number }));
   // Plain JSON: a Reading and its lines are strings, numbers and booleans only.
-  const proposal = JSON.parse(JSON.stringify({ reading: result.reading, lines: linesFromReading(result.reading, today) }));
+  const proposal = JSON.parse(JSON.stringify({ reading: result.reading, lines: linesFromReading(result.reading, today, items) }));
   await finish({ status: "ready", provider, proposal });
 }

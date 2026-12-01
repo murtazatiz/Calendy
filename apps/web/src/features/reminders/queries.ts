@@ -27,10 +27,13 @@ export interface Reminder {
   stockSetAt: string | null;
   repeatUntil: string | null;
   firstDoseAfter: string | null;
+  /** What a Bill or Renewal costs (issue #22). */
+  amount: number | null;
+  currency: string | null;
 }
 
 export const REMINDER_COLUMNS =
-  "id, household_id, created_by, assignee_id, is_private, title, notes, category, important, due_date, due_time, done_at, done_by, repeat_kind, repeat_every, repeat_unit, repeat_anchor, dose, dose_times, stock, stock_set_at, repeat_until, first_dose_after";
+  "id, household_id, created_by, assignee_id, is_private, title, notes, category, important, due_date, due_time, done_at, done_by, repeat_kind, repeat_every, repeat_unit, repeat_anchor, dose, dose_times, stock, stock_set_at, repeat_until, first_dose_after, amount, currency";
 
 type Row = {
   id: string;
@@ -56,6 +59,8 @@ type Row = {
   stock_set_at: string | null;
   repeat_until: string | null;
   first_dose_after: string | null;
+  amount: number | null;
+  currency: string | null;
 };
 
 export function toReminder(r: Row): Reminder | null {
@@ -86,6 +91,8 @@ export function toReminder(r: Row): Reminder | null {
     stockSetAt: r.stock_set_at,
     repeatUntil: r.repeat_until,
     firstDoseAfter: r.first_dose_after,
+    amount: r.amount === null ? null : Number(r.amount),
+    currency: r.currency,
   };
 }
 

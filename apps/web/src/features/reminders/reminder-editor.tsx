@@ -25,6 +25,9 @@ import {
   type SnoozeChoice,
   TITLE_MAX,
   TODAY_GROUP_LABELS,
+  amountText,
+  currencySymbol,
+  takesAmount,
 } from "@calendy/core";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, useTransition } from "react";
 import { fieldClass } from "@/components/auth-shell";
@@ -87,6 +90,8 @@ function draftFrom(reminder: Reminder, occurrence: Occurrence<Reminder> | null):
     courseDays: reminder.repeatUntil
       ? String(Math.max(1, daysBetween(occurrence?.dueDate ?? reminder.dueDate ?? reminder.repeatUntil, reminder.repeatUntil) + 1))
       : "",
+    amount: amountText(reminder.amount),
+    currency: reminder.currency ?? "INR",
   };
 }
 
@@ -426,6 +431,28 @@ export function ReminderEditor({
           {error("dueDate")}
           {error("dueTime")}
         </fieldset>
+
+        {takesAmount(draft.category) ? (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-amount`} className="text-sm font-semibold">
+              Amount <span className="font-normal text-muted">(optional)</span>
+            </label>
+            <div className="relative">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted">
+                {currencySymbol(draft.currency ?? "INR")}
+              </span>
+              <input
+                id={`${ids}-amount`}
+                inputMode="decimal"
+                className={`${fieldClass} pl-9`}
+                value={draft.amount ?? ""}
+                placeholder="2340"
+                onChange={(e) => update({ amount: e.target.value })}
+              />
+            </div>
+            {error("amount")}
+          </div>
+        ) : null}
 
         {medicine ? (
           <MedicineFields

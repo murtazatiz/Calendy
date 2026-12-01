@@ -56,7 +56,7 @@ select is(public.request_household_member(pg_temp.home(), 'meera@example.COM'), 
 select is(public.request_household_member(pg_temp.home(), 'nobody'), 'not_found', 'An unknown Username is reported');
 select is(public.request_household_member(pg_temp.home(), 'new@example.com'), 'not_found', 'Someone without a profile yet cannot be asked');
 select is(public.request_household_member(pg_temp.home(), 'asha'), 'self', 'Asking yourself is reported');
-select results_eq(
+select set_eq(
   $$ select username from public.household_pending_requests(pg_temp.home()) $$,
   $$ values ('ravi'), ('meera') $$,
   'Members see who their Household is waiting on'

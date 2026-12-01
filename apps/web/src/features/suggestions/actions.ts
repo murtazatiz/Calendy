@@ -47,8 +47,8 @@ export async function retryReading(id: string): Promise<Outcome> {
 }
 
 /**
- * Approve (D-050): saves exactly the ticked lines, as edited, in the chosen Household, then
- * files the bill with what was saved. If any part fails, nothing is kept.
+ * Approve (D-050): saves exactly the ticked lines, as edited, in the chosen Household, on the
+ * right Item, then files the bill with what was saved. If any part fails, nothing is kept.
  */
 export async function approveSuggestion(id: string, householdId: string, rawLines: unknown): Promise<Outcome> {
   const lines = cleanLines(rawLines);
@@ -62,43 +62,30 @@ export async function approveSuggestion(id: string, householdId: string, rawLine
   const plan = approvalPlan(lines, householdId, auth.user.id);
   if (!plan.ok) return plan;
 
-  let itemId: string | null = null;
-  const reminderIds: string[] = [];
-  const undo = async () => {
-    if (reminderIds.length) await supabase.from("reminders").delete().in("id", reminderIds);
-    if (itemId) await supabase.from("items").delete().eq("id", itemId);
-  };
-
-  if (plan.item) {
-    const { data, error } = await supabase.from("items").insert(plan.item).select("id").single();
-    if (error || !data) return { ok: false, message: "You can only add things to your own Households." };
-    itemId = data.id;
-  }
-  for (const reminder of plan.reminders) {
-    const { data, error } = await supabase
-      .from("reminders")
-      .insert({ ...reminder, item_id: itemId })
-      .select("id")
-      .single();
-    if (error || !data) {
-      await undo();
-      return TRY_AGAIN;
-    }
-    reminderIds.push(data.id);
-  }
-  const { error } = await supabase.rpc("approve_suggestion", { p_suggestion: id, p_item: itemId ?? undefined, p_reminder: itemId ? undefined : reminderIds[0] });
+  // Everything in one step in the database (save_suggestion): a part that fails keeps nothing.
+  const planned = plan.item;
+  const item = !planned ? null : planned.existingId === null ? planned.value : { id: planned.existingId, warranty_until: planned.warrantyUntil, policy_number: planned.policyNumber };
+  const { data: itemId, error } = await supabase.rpc("save_suggestion", {
+    p_suggestion: id,
+    p_household: householdId,
+    p_item: item ? (item as unknown as Record<string, string | boolean | null>) : null,
+    p_reminders: plan.reminders.map((r) => ({ role: r.role, serviced_on: r.servicedOn, value: { ...r.value } })),
+  });
   if (error) {
-    await undo();
-    return GONE;
+    return error.code === "42501" ? { ok: false, message: "Something here changed meanwhile, or isn’t yours to save. Have another look." } : TRY_AGAIN;
   }
   refresh();
 
   const count = plan.reminders.length;
-  const reminders = count ? `${count} Reminder${count === 1 ? "" : "s"}` : "";
-  const message = plan.item
-    ? `Added to My Stuff: ${plan.item.name}${reminders ? `, with ${reminders}` : ""}`
-    : `Added ${reminders}`;
-  return { ok: true, message, itemId };
+  const reminders = count === 1 ? plan.reminders[0].value.title : `${count} Reminders`;
+  let message = `Added: ${reminders}`;
+  if (planned && planned.existingId !== null) {
+    const { data: existing } = await supabase.from("items").select("name").eq("id", planned.existingId).maybeSingle();
+    message = `Saved to ${existing?.name ?? "your Item"}${count ? `: ${reminders}` : ""}`;
+  } else if (planned) {
+    message = `Added to My Stuff: ${planned.value.name}${count ? `, with ${count} Reminder${count === 1 ? "" : "s"}` : ""}`;
+  }
+  return { ok: true, message, itemId: itemId ?? null };
 }
 
 /** After a failed or empty read, the person filled in the form by hand: file the bill with it. */

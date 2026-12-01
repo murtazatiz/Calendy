@@ -6,6 +6,7 @@ import {
   coloursFor,
   describeRepeat,
   deviceTimeZone,
+  formatAmount,
   forWhom,
   type HistoryEntry,
   type HouseholdFilter,
@@ -273,6 +274,7 @@ export function ReminderTile({
   const meta = [
     householdName,
     category(r.category).label,
+    r.amount !== null ? formatAmount(r.amount, r.currency ?? "INR") : null,
     r.dose,
     r.category === "medicine" ? null : r.repeat ? describeRepeat(r.repeat) : null,
     r.stock !== null ? `${r.stock} left` : null,

@@ -255,3 +255,17 @@ export async function saveAiKey(page: Page, provider: "Claude" | "ChatGPT" | "Ge
   await ai.getByRole("button", { name: "Save key" }).click();
   await expect(ai).toContainText(`Your ${provider} key is saved`);
 }
+
+/** The Reminders on someone's Item, as the database holds them (issue #22). */
+export async function remindersOnItem(username: string, itemName: string) {
+  const [person] = (await asService(`profiles?username=eq.${username}&select=id`)) as { id: string }[];
+  const [item] = (await asService(`items?created_by=eq.${person.id}&name=eq.${encodeURIComponent(itemName)}&select=id,warranty_until`)) as { id: string; warranty_until: string | null }[];
+  const reminders = (await asService(`reminders?item_id=eq.${item.id}&select=title,category,due_date,repeat_kind,amount&order=title`)) as {
+    title: string;
+    category: string;
+    due_date: string | null;
+    repeat_kind: string | null;
+    amount: number | null;
+  }[];
+  return { warrantyUntil: item.warranty_until, reminders };
+}

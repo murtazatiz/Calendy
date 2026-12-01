@@ -1,15 +1,19 @@
 "use client";
 
 import {
+  currencySymbol,
+  describeLine,
   isItemKind,
   ITEM_KINDS,
-  itemKindLabel,
+  type ItemRef,
+  type LineKey,
+  nothingFoundMessage,
   providerLabel,
   readProblemMessage,
   RETRYABLE,
-  shortDate,
   type SuggestionLine,
   suggestionState,
+  suggestionTitle,
 } from "@calendy/core";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useState, useTransition } from "react";
@@ -22,17 +26,20 @@ import { useNow } from "@/lib/use-minute";
 import { approveSuggestion, dismissSuggestion, fileByHand, retryReading } from "./actions";
 import type { SuggestionView } from "./queries";
 
-// To review (issue #21, D-050): each Suggestion as a card, the file beside one line per
+// To review (issues #21 and #22, D-050): each Suggestion as a card, the file beside one line per
 // proposed thing. Lines can be unticked or edited; Approve saves exactly the ticked lines.
 
 export function ReviewView({
   suggestions,
   households,
+  items,
   personId,
   hasAiKey,
 }: {
   suggestions: SuggestionView[];
   households: Household[];
+  /** Items the person can see, so a line can be saved onto one already in My Stuff. */
+  items: ItemRef[];
   personId: string;
   hasAiKey: boolean;
 }) {
@@ -58,7 +65,7 @@ export function ReviewView({
           <p className="font-semibold">Nothing to review</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
             {hasAiKey
-              ? "Take a photo of a bill with the camera button at the top, and AI will suggest what to set up."
+              ? "Take a photo of a bill, warranty card, service receipt or policy with the camera button at the top, and AI will suggest what to set up."
               : "Add an AI key in Settings, then take a photo of a bill with the camera button: AI will suggest what to set up."}
           </p>
         </div>
@@ -66,7 +73,7 @@ export function ReviewView({
         <ul className="flex flex-col gap-4">
           {suggestions.map((s) => (
             // A new key once the AI has answered, so the card starts from its fresh lines.
-            <SuggestionCard key={`${s.id}:${s.status}:${s.updatedAt}`} suggestion={s} households={households} personId={personId} now={now} />
+            <SuggestionCard key={`${s.id}:${s.status}:${s.updatedAt}`} suggestion={s} households={households} items={items} personId={personId} now={now} />
           ))}
         </ul>
       )}
@@ -77,11 +84,13 @@ export function ReviewView({
 function SuggestionCard({
   suggestion: s,
   households,
+  items,
   personId,
   now,
 }: {
   suggestion: SuggestionView;
   households: Household[];
+  items: ItemRef[];
   personId: string;
   now: Date | null;
 }) {
@@ -89,7 +98,7 @@ function SuggestionCard({
   const ids = useId();
   const [lines, setLines] = useState<SuggestionLine[]>(s.lines ?? []);
   const [householdId, setHouseholdId] = useState(households.some((h) => h.id === s.householdId) ? s.householdId : (households[0]?.id ?? ""));
-  const [editing, setEditing] = useState<SuggestionLine["key"] | null>(null);
+  const [editing, setEditing] = useState<LineKey | null>(null);
   const [problem, setProblem] = useState<{ message: string; line?: string } | null>(null);
   const [byHand, setByHand] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -97,9 +106,11 @@ function SuggestionCard({
   const state = now ? suggestionState(s, now) : { status: s.status, problem: null };
   const ai = s.provider ? providerLabel(s.provider) : "AI";
   const fileName = s.document?.fileName ?? "File";
-  const title = state.status === "ready" && s.seller ? `Bill from ${s.seller}` : fileName;
+  const title = state.status === "ready" ? suggestionTitle(s.documentKind, s.seller, fileName) : fileName;
+  const householdItems = items.filter((i) => i.householdId === householdId);
+  const language = s.language && !/^english$/i.test(s.language) ? `, from ${s.language}` : "";
 
-  function update(key: SuggestionLine["key"], patch: Partial<SuggestionLine>) {
+  function update(key: LineKey, patch: Partial<SuggestionLine>) {
     setLines((all) => {
       const before = all.find((l) => l.key === key);
       return all.map((l) => {
@@ -114,6 +125,10 @@ function SuggestionCard({
             dueDate: p.warrantyUntil !== undefined && l.dueDate === before.warrantyUntil ? p.warrantyUntil : l.dueDate,
           };
         }
+        if (before?.key === "item" && l.key === "renewal") {
+          const p = patch as Partial<typeof before>;
+          return p.warrantyUntil !== undefined && l.dueDate === before.warrantyUntil ? { ...l, dueDate: p.warrantyUntil } : l;
+        }
         if (before?.key === "item" && l.key === "service") {
           const p = patch as Partial<typeof before>;
           return p.name !== undefined && l.title === `${before.name} service` ? { ...l, title: `${p.name} service` } : l;
@@ -123,13 +138,19 @@ function SuggestionCard({
     });
   }
 
+  // An Item from one Household can't take things saved to another.
+  function pickHousehold(id: string) {
+    setHouseholdId(id);
+    setLines((all) => all.map((l) => (l.key === "item" && l.existingId && !items.some((i) => i.id === l.existingId && i.householdId === id) ? { ...l, existingId: null } : l)));
+  }
+
   function approve() {
     setProblem(null);
     startTransition(async () => {
       const result = await approveSuggestion(s.id, householdId, lines);
       if (!result.ok) {
         setProblem(result);
-        if (result.line) setEditing(result.line as SuggestionLine["key"]);
+        if (result.line) setEditing(result.line as LineKey);
       } else toast(result.message ?? "Saved");
     });
   }
@@ -169,10 +190,7 @@ function SuggestionCard({
       </div>
     );
   } else if (state.status === "failed" || lines.length === 0) {
-    const message =
-      state.status === "failed" && state.problem
-        ? readProblemMessage(state.problem, s.provider)
-        : "AI didn’t find anything to set up in this file. Fill it in by hand, or dismiss it.";
+    const message = state.status === "failed" && state.problem ? readProblemMessage(state.problem, s.provider) : nothingFoundMessage(s.documentKind);
     body = (
       <div className="flex flex-col gap-3">
         <p role="status" className="rounded-2xl bg-(--pill-amber-bg) px-4 py-3 text-[15px] text-(--pill-amber-ink)">
@@ -195,6 +213,7 @@ function SuggestionCard({
               key={line.key}
               line={line}
               today={now ? isoToday(now) : ""}
+              items={householdItems}
               editing={editing === line.key}
               problem={problem?.line === line.key ? problem.message : null}
               onToggle={(ticked) => update(line.key, { ticked })}
@@ -208,7 +227,7 @@ function SuggestionCard({
             <label htmlFor={`${ids}-household`} className="text-sm font-semibold">
               Save to
             </label>
-            <select id={`${ids}-household`} className={`${fieldClass} h-10 w-auto appearance-auto py-0 text-[15px]`} value={householdId} onChange={(e) => setHouseholdId(e.target.value)}>
+            <select id={`${ids}-household`} className={`${fieldClass} h-10 w-auto appearance-auto py-0 text-[15px]`} value={householdId} onChange={(e) => pickHousehold(e.target.value)}>
               {households.map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.name}
@@ -239,11 +258,15 @@ function SuggestionCard({
         <Preview document={s.document} />
         <div className="flex min-w-0 flex-col gap-3">
           <div>
-            <h2 id={`${ids}-title`} className="truncate font-display text-[1.5rem] leading-tight font-semibold">
+            <h2 id={`${ids}-title`} className="line-clamp-2 font-display text-[1.5rem] leading-tight font-semibold break-words">
               {title}
             </h2>
             <p className="text-sm text-muted">
-              {state.status === "ready" ? `Read by ${ai}. Untick or edit anything before approving.` : state.status === "reading" ? fileName : `Couldn’t be read${s.provider ? ` by ${ai}` : ""}`}
+              {state.status === "ready"
+                ? `Read by ${ai}${language}. Untick or edit anything before approving.`
+                : state.status === "reading"
+                  ? fileName
+                  : `Couldn’t be read${s.provider ? ` by ${ai}` : ""}`}
             </p>
           </div>
           {body}
@@ -275,38 +298,12 @@ function isoToday(now: Date): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-const LINE_LABEL: Record<SuggestionLine["key"], string> = { item: "My Stuff", warranty: "Warranty Reminder", service: "Servicing Reminder" };
-
-function describe(line: SuggestionLine, today: string): { headline: string; detail: string; note: string | null } {
-  if (line.key === "item") {
-    const detail = [
-      itemKindLabel(line.kind),
-      [line.brand, line.model].filter(Boolean).join(" "),
-      line.purchaseDate ? `bought ${shortDate(line.purchaseDate)}` : null,
-      line.warrantyUntil ? `warranty until ${shortDate(line.warrantyUntil)}` : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    return { headline: line.name || "Unnamed", detail, note: null };
-  }
-  if (line.key === "warranty") {
-    const ended = line.dueDate && today && line.dueDate < today;
-    return {
-      headline: line.title,
-      detail: line.dueDate ? `${ended ? "Ended" : "Ends"} ${shortDate(line.dueDate)}. Reminds you 30 and 7 days before.` : "Pick the date it ends",
-      note: line.guessed ? "The bill doesn’t say, so this is the usual warranty. Check the warranty card." : null,
-    };
-  }
-  return {
-    headline: line.title,
-    detail: `Every ${line.everyMonths === 1 ? "month" : `${line.everyMonths} months`}${line.dueDate ? `, first on ${shortDate(line.dueDate)}` : ""}`,
-    note: null,
-  };
-}
+const NUMBERED_KINDS = new Set(["vehicle", "id_document", "insurance", "subscription"]);
 
 function LineRow({
   line,
   today,
+  items,
   editing,
   problem,
   onToggle,
@@ -315,6 +312,8 @@ function LineRow({
 }: {
   line: SuggestionLine;
   today: string;
+  /** The chosen Household's Items. */
+  items: ItemRef[];
   editing: boolean;
   problem: string | null;
   onToggle: (ticked: boolean) => void;
@@ -322,7 +321,8 @@ function LineRow({
   onChange: (patch: Partial<SuggestionLine>) => void;
 }) {
   const ids = useId();
-  const { headline, detail, note } = describe(line, today);
+  const existing = line.key === "item" && line.existingId ? items.find((i) => i.id === line.existingId) : undefined;
+  const { label, headline, detail, note } = describeLine(existing ? line : line.key === "item" ? { ...line, existingId: null } : line, today, existing?.name);
   return (
     <li className={`rounded-2xl border transition-colors ${line.ticked ? "border-line-strong bg-surface" : "border-line bg-transparent"}`}>
       <div className="flex items-start gap-3 p-3">
@@ -335,7 +335,7 @@ function LineRow({
           className="mt-1 size-5 shrink-0 accent-(--accent)"
         />
         <label htmlFor={`${ids}-tick`} className={`min-w-0 flex-1 cursor-pointer ${line.ticked ? "" : "opacity-60"}`}>
-          <span className="block text-[11px] font-bold tracking-wider text-muted uppercase">{LINE_LABEL[line.key]}</span>
+          <span className="block text-[11px] font-bold tracking-wider text-muted uppercase">{label}</span>
           <span className="block font-semibold break-words">{headline}</span>
           <span id={`${ids}-detail`} className="block text-sm text-muted">
             {detail}
@@ -356,37 +356,66 @@ function LineRow({
         <div className="grid grid-cols-2 gap-3 border-t border-line px-3 pt-3 pb-4">
           {line.key === "item" ? (
             <>
-              <Field id={`${ids}-name`} label="Name" wide>
-                <input id={`${ids}-name`} className={fieldClass} value={line.name} maxLength={100} onChange={(e) => onChange({ name: e.target.value })} />
-              </Field>
-              <Field id={`${ids}-kind`} label="Kind" wide>
-                <select id={`${ids}-kind`} className={`${fieldClass} appearance-auto`} value={line.kind} onChange={(e) => isItemKind(e.target.value) && onChange({ kind: e.target.value })}>
-                  {ITEM_KINDS.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field id={`${ids}-brand`} label="Brand">
-                <input id={`${ids}-brand`} className={fieldClass} value={line.brand} maxLength={80} onChange={(e) => onChange({ brand: e.target.value })} />
-              </Field>
-              <Field id={`${ids}-model`} label="Model">
-                <input id={`${ids}-model`} className={fieldClass} value={line.model} maxLength={80} onChange={(e) => onChange({ model: e.target.value })} />
-              </Field>
-              <Field id={`${ids}-bought`} label="Bought on">
-                <input id={`${ids}-bought`} type="date" className={fieldClass} value={line.purchaseDate} onChange={(e) => onChange({ purchaseDate: e.target.value })} />
-              </Field>
-              <Field id={`${ids}-until`} label="Warranty until">
+              {items.length ? (
+                <Field id={`${ids}-which`} label="Which Item" wide>
+                  <select id={`${ids}-which`} className={`${fieldClass} appearance-auto`} value={existing ? existing.id : ""} onChange={(e) => onChange({ existingId: e.target.value || null })}>
+                    <option value="">A new Item: {line.name || "unnamed"}</option>
+                    {items.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        Already in My Stuff: {i.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
+              {existing ? null : (
+                <>
+                  <Field id={`${ids}-name`} label="Name" wide>
+                    <input id={`${ids}-name`} className={fieldClass} value={line.name} maxLength={100} onChange={(e) => onChange({ name: e.target.value })} />
+                  </Field>
+                  <Field id={`${ids}-kind`} label="Kind" wide>
+                    <select id={`${ids}-kind`} className={`${fieldClass} appearance-auto`} value={line.kind} onChange={(e) => isItemKind(e.target.value) && onChange({ kind: e.target.value })}>
+                      {ITEM_KINDS.map((k) => (
+                        <option key={k.id} value={k.id}>
+                          {k.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field id={`${ids}-brand`} label={line.kind === "insurance" ? "Insurer" : "Brand"}>
+                    <input id={`${ids}-brand`} className={fieldClass} value={line.brand} maxLength={80} onChange={(e) => onChange({ brand: e.target.value })} />
+                  </Field>
+                  <Field id={`${ids}-model`} label="Model">
+                    <input id={`${ids}-model`} className={fieldClass} value={line.model} maxLength={80} onChange={(e) => onChange({ model: e.target.value })} />
+                  </Field>
+                  <Field id={`${ids}-bought`} label="Bought on">
+                    <input id={`${ids}-bought`} type="date" className={fieldClass} value={line.purchaseDate} onChange={(e) => onChange({ purchaseDate: e.target.value })} />
+                  </Field>
+                </>
+              )}
+              <Field id={`${ids}-until`} label={line.kind === "insurance" || line.kind === "subscription" ? "Renews or ends on" : "Warranty until"}>
                 <input id={`${ids}-until`} type="date" className={fieldClass} value={line.warrantyUntil} onChange={(e) => onChange({ warrantyUntil: e.target.value })} />
               </Field>
+              {!existing && NUMBERED_KINDS.has(line.kind) ? (
+                <Field id={`${ids}-number`} label={line.kind === "vehicle" ? "Registration number" : line.kind === "id_document" ? "Document number" : "Policy or account number"} wide>
+                  <input id={`${ids}-number`} className={fieldClass} value={line.policyNumber} maxLength={80} onChange={(e) => onChange({ policyNumber: e.target.value })} />
+                </Field>
+              ) : null}
             </>
           ) : (
             <>
               <Field id={`${ids}-title`} label="Name" wide>
                 <input id={`${ids}-title`} className={fieldClass} value={line.title} maxLength={140} onChange={(e) => onChange({ title: e.target.value })} />
               </Field>
-              <Field id={`${ids}-due`} label={line.key === "warranty" ? "Warranty ends" : "First service"}>
+              {line.key === "service" && line.servicedOn ? (
+                <Field id={`${ids}-done`} label="Serviced on">
+                  <input id={`${ids}-done`} type="date" className={fieldClass} value={line.servicedOn} max={today || undefined} onChange={(e) => onChange({ servicedOn: e.target.value })} />
+                </Field>
+              ) : null}
+              <Field
+                id={`${ids}-due`}
+                label={line.key === "warranty" ? "Warranty ends" : line.key === "bill" ? "Due on" : line.key === "renewal" ? "Renews on" : line.servicedOn ? "Next service" : "First service"}
+              >
                 <input id={`${ids}-due`} type="date" className={fieldClass} value={line.dueDate} onChange={(e) => onChange({ dueDate: e.target.value })} />
               </Field>
               {line.key === "service" ? (
@@ -401,6 +430,16 @@ function LineRow({
                     value={Number.isFinite(line.everyMonths) ? line.everyMonths : ""}
                     onChange={(e) => onChange({ everyMonths: e.target.value === "" ? Number.NaN : Number(e.target.value) })}
                   />
+                </Field>
+              ) : null}
+              {line.key === "bill" || line.key === "renewal" ? (
+                <Field id={`${ids}-amount`} label="Amount">
+                  <div className="relative">
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted">
+                      {currencySymbol(line.currency)}
+                    </span>
+                    <input id={`${ids}-amount`} inputMode="decimal" className={`${fieldClass} pl-9`} value={line.amount} onChange={(e) => onChange({ amount: e.target.value })} />
+                  </div>
                 </Field>
               ) : null}
             </>
