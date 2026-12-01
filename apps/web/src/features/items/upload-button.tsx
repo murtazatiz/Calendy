@@ -7,7 +7,7 @@ import { type FormEvent, useEffect, useRef, useState, useTransition } from "reac
 import { fieldClass } from "@/components/auth-shell";
 import { Button } from "@/components/button";
 import { useToast } from "@/components/toast";
-import { startReading } from "@/features/suggestions/actions";
+import { startLinkReading, startReading } from "@/features/suggestions/actions";
 import { saveItem, uploadTargets } from "./actions";
 import { uploadDocument } from "./upload";
 
@@ -36,12 +36,17 @@ export function UploadButton() {
   );
 }
 
-function UploadSheet({ onClose }: { onClose: () => void }) {
+/**
+ * The sheet itself; also opened from a link Suggestion that needs a screenshot instead (issue
+ * #24), which `onStarted` then clears away once the screenshot is being read.
+ */
+export function UploadSheet({ onClose, onStarted }: { onClose: () => void; onStarted?: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const dialog = useRef<HTMLDialogElement>(null);
   const [targets, setTargets] = useState<Targets | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [link, setLink] = useState("");
   const [chosen, setBelongs] = useState<Belongs | null>(null);
   const [name, setName] = useState("");
   const [householdId, setHouseholdId] = useState("");
@@ -78,8 +83,21 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
   const aiCanRead = !!file && /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(file.type);
   const belongs: Belongs = chosen === "ai" && !aiProvider ? "new" : (chosen ?? (aiProvider && aiCanRead ? "ai" : "new"));
 
+  // A link is read in a Household where AI is available (D-014).
+  const linkHousehold = targets ? (targets.ai[householdId] ? householdId : (Object.keys(targets.ai)[0] ?? "")) : "";
+
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (!file && link.trim() && targets) {
+      setProblem(null);
+      startTransition(async () => {
+        const started = await startLinkReading(link, linkHousehold);
+        if (!started.ok) return setProblem(started.message);
+        dialog.current?.close();
+        router.push("/review");
+      });
+      return;
+    }
     if (!file || !targets) return;
     setProblem(null);
     startTransition(async () => {
@@ -88,6 +106,7 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
         if (!up.ok) return setProblem(up.message);
         const started = await startReading(up.id);
         if (!started.ok) return setProblem(started.message);
+        onStarted?.();
         dialog.current?.close();
         router.push("/review");
       } else if (belongs === "new") {
@@ -141,6 +160,39 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         {file ? <p className="text-sm">Chosen: <strong>{file.name}</strong></p> : null}
+
+        {!file && targets && linkHousehold && !onStarted ? (
+          <div className="flex flex-col gap-1.5 border-t border-line pt-4">
+            <label htmlFor="upload-link" className={label}>
+              Or paste a link
+            </label>
+            <p className="text-sm text-muted">An event, a public notice or a product page: {providerLabel(targets.ai[linkHousehold])} reads it and suggests what to set up.</p>
+            <input
+              id="upload-link"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              className={`${fieldClass} mt-1`}
+              placeholder="https://"
+              value={link}
+              onChange={(e) => {
+                setLink(e.target.value);
+                setProblem(null);
+              }}
+            />
+            {link.trim() && targets.households.length > 1 ? (
+              <select aria-label="Household" className={`${fieldClass} mt-1 appearance-auto`} value={linkHousehold} onChange={(e) => setHouseholdId(e.target.value)}>
+                {targets.households
+                  .filter((h) => targets.ai[h.id])
+                  .map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+              </select>
+            ) : null}
+          </div>
+        ) : null}
 
         {file && targets ? (
           <>
@@ -235,10 +287,10 @@ function UploadSheet({ onClose }: { onClose: () => void }) {
           <Button type="button" variant="quiet" label="Cancel" onClick={() => dialog.current?.close()} />
           <Button
             type="submit"
-            label={belongs === "ai" ? "Read it" : "Save"}
+            label={!file && link.trim() ? "Read link" : belongs === "ai" ? "Read it" : "Save"}
             busy={pending}
-            busyLabel="Uploading…"
-            disabled={!file || !targets || (belongs === "new" && !name.trim())}
+            busyLabel={!file && link.trim() ? "Opening…" : "Uploading…"}
+            disabled={(!file && !link.trim()) || !targets || (!!file && belongs === "new" && !name.trim())}
           />
         </div>
       </form>

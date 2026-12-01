@@ -1,6 +1,6 @@
 "use server";
 
-import { approvalPlan, cleanLines, isoDate, localDateIn, READING_GIVE_UP_MINUTES } from "@calendy/core";
+import { approvalPlan, checkLink, cleanLines, isoDate, localDateIn, READING_GIVE_UP_MINUTES } from "@calendy/core";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -22,6 +22,18 @@ export async function startReading(documentId: string): Promise<{ ok: true; id: 
   if (!doc || doc.item_id || doc.reminder_id) return TRY_AGAIN;
   const { data, error } = await supabase.from("suggestions").insert({ household_id: doc.household_id, document_id: documentId }).select("id").single();
   if (error || !data) return TRY_AGAIN;
+  after(() => runReading(data.id));
+  refresh();
+  return { ok: true, id: data.id };
+}
+
+/** Asks AI to read a pasted link (issue #24). Unsafe or malformed links are refused at once. */
+export async function startLinkReading(link: string, householdId: string): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  const checked = checkLink(link);
+  if (!checked.ok) return checked;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("suggestions").insert({ household_id: householdId, source_url: checked.url }).select("id").single();
+  if (error || !data) return { ok: false, message: "You can only add things to your own Households." };
   after(() => runReading(data.id));
   refresh();
   return { ok: true, id: data.id };

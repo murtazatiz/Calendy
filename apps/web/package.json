@@ -22,6 +22,7 @@
     "openai": "7.64.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "undici": "8.13.1",
     "web-push": "3.6.7"
   },
   "devDependencies": {

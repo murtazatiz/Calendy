@@ -6,6 +6,7 @@ import {
   describeLine,
   isItemKind,
   ITEM_KINDS,
+  LINK_PROBLEMS,
   type ItemRef,
   lineId,
   matchPatient,
@@ -25,6 +26,7 @@ import { Button, ButtonLink } from "@/components/button";
 import { useToast } from "@/components/toast";
 import type { Household } from "@/features/households/queries";
 import { ItemEditor } from "@/features/items/item-editor";
+import { UploadSheet } from "@/features/items/upload-button";
 import { useNow } from "@/lib/use-minute";
 import { approveSuggestion, dismissSuggestion, fileByHand, retryReading } from "./actions";
 import type { SuggestionView } from "./queries";
@@ -104,11 +106,13 @@ function SuggestionCard({
   const [editing, setEditing] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ message: string; line?: string } | null>(null);
   const [byHand, setByHand] = useState(false);
+  const [screenshot, setScreenshot] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const state = now ? suggestionState(s, now) : { status: s.status, problem: null };
   const ai = s.provider ? providerLabel(s.provider) : "AI";
-  const fileName = s.document?.fileName ?? "File";
+  const site = s.sourceUrl ? hostOf(s.sourceUrl) : null;
+  const fileName = s.document?.fileName ?? site ?? "File";
   const title = state.status === "ready" ? suggestionTitle(s.documentKind, s.seller, fileName) : fileName;
   const householdItems = items.filter((i) => i.householdId === householdId);
   // Medicines are for someone (issue #23): whoever's name is on the prescription, if they're a
@@ -203,14 +207,19 @@ function SuggestionCard({
       </div>
     );
   } else if (state.status === "failed" || lines.length === 0) {
-    const message = state.status === "failed" && state.problem ? readProblemMessage(state.problem, s.provider) : nothingFoundMessage(s.documentKind);
+    const message = state.status === "failed" && state.problem ? readProblemMessage(state.problem, s.provider) : nothingFoundMessage(s.documentKind, Boolean(s.sourceUrl));
+    const needsScreenshot = Boolean(s.sourceUrl) && state.problem !== null && LINK_PROBLEMS.has(state.problem);
     body = (
       <div className="flex flex-col gap-3">
         <p role="status" className="rounded-2xl bg-(--pill-amber-bg) px-4 py-3 text-[15px] text-(--pill-amber-ink)">
           {message}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" label="Fill it in by hand" onClick={() => setByHand(true)} />
+          {needsScreenshot ? (
+            <Button type="button" label="Add a screenshot or PDF" onClick={() => setScreenshot(true)} />
+          ) : s.sourceUrl ? null : (
+            <Button type="button" label="Fill it in by hand" onClick={() => setByHand(true)} />
+          )}
           {state.problem && RETRYABLE.has(state.problem) ? <Button type="button" variant="quiet" label="Try again" onClick={retry} busy={pending} /> : null}
           {state.problem === "bad_key" || state.problem === "no_key" ? <ButtonLink href="/settings#ai-settings" variant="quiet" label="Open Settings" arrow={false} /> : null}
           <Button type="button" variant="quiet" label="Dismiss" onClick={dismiss} disabled={pending} />
@@ -289,7 +298,7 @@ function SuggestionCard({
           s.documentKind === "prescription" ? "sm:grid-cols-[240px_minmax(0,1fr)]" : "sm:grid-cols-[168px_minmax(0,1fr)]"
         }`}
       >
-        <Preview document={s.document} tall={s.documentKind === "prescription"} />
+        {s.sourceUrl ? <LinkPreview url={s.sourceUrl} /> : <Preview document={s.document} tall={s.documentKind === "prescription"} />}
         <div className="flex min-w-0 flex-col gap-3">
           <div>
             <h2 id={`${ids}-title`} className="line-clamp-2 font-display text-[1.5rem] leading-tight font-semibold break-words">
@@ -306,6 +315,13 @@ function SuggestionCard({
           {body}
         </div>
       </article>
+      {screenshot ? (
+        <UploadSheet
+          onClose={() => setScreenshot(false)}
+          // The screenshot is read as a new Suggestion; this link's one is no longer needed.
+          onStarted={() => void dismissSuggestion(s.id)}
+        />
+      ) : null}
       {byHand ? (
         <ItemEditor
           item={null}
@@ -468,10 +484,32 @@ function LineRow({
               ) : null}
               <Field
                 id={`${ids}-due`}
-                label={line.key === "warranty" ? "Warranty ends" : line.key === "bill" ? "Due on" : line.key === "renewal" ? "Renews on" : line.servicedOn ? "Next service" : "First service"}
+                label={
+                  line.key === "warranty"
+                    ? "Warranty ends"
+                    : line.key === "bill"
+                      ? "Due on"
+                      : line.key === "renewal"
+                        ? "Renews on"
+                        : line.key === "reminder"
+                          ? "On"
+                          : line.servicedOn
+                            ? "Next service"
+                            : "First service"
+                }
               >
                 <input id={`${ids}-due`} type="date" className={fieldClass} value={line.dueDate} onChange={(e) => onChange({ dueDate: e.target.value })} />
               </Field>
+              {line.key === "reminder" ? (
+                <>
+                  <Field id={`${ids}-time`} label="At">
+                    <input id={`${ids}-time`} type="time" className={fieldClass} value={line.dueTime} onChange={(e) => onChange({ dueTime: e.target.value })} />
+                  </Field>
+                  <Field id={`${ids}-notes`} label={line.category === "appointment" ? "Where" : "Notes"} wide>
+                    <input id={`${ids}-notes`} className={fieldClass} value={line.notes} maxLength={300} onChange={(e) => onChange({ notes: e.target.value })} />
+                  </Field>
+                </>
+              ) : null}
               {line.key === "service" ? (
                 <Field id={`${ids}-every`} label="Every (months)">
                   <input
@@ -593,6 +631,36 @@ function Field({ id, label, wide = false, children }: { id: string; label: strin
       </label>
       {children}
     </div>
+  );
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+/** For a pasted link: where it's from, and a way to open it (issue #24). */
+function LinkPreview({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer noopener"
+      aria-label={`Open ${hostOf(url)}`}
+      className="flex flex-col justify-between gap-3 self-start rounded-2xl bg-sage p-4 text-accent ring-1 ring-line hover:ring-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-40"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
+      </svg>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold">{hostOf(url)}</span>
+        <span className="text-sm font-semibold underline-offset-4 hover:underline">Open the page</span>
+      </span>
+    </a>
   );
 }
 

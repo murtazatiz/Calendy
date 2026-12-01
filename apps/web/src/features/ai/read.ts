@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI } from "@google/genai";
-import { type AiProvider, parseReading, type ReadProblem, type Reading, READING_INSTRUCTIONS, READING_SCHEMA, readingRequestText } from "@calendy/core";
+import { type AiProvider, pageRequestText, parseReading, type ReadProblem, type Reading, READING_INSTRUCTIONS, READING_SCHEMA, readingRequestText } from "@calendy/core";
 import OpenAI from "openai";
 import { usingStubProvider } from "./keys";
 import { recordedFetch } from "./recordings";
@@ -23,15 +23,23 @@ export interface FileToRead {
   fileName: string;
 }
 
+/** A web page's words, from a pasted link (issue #24). */
+export interface PageToRead {
+  url: string;
+  text: string;
+}
+
+const isFile = (input: FileToRead | PageToRead): input is FileToRead => "bytes" in input;
+
 export type ReadResult = { ok: true; reading: Reading } | { ok: false; problem: ReadProblem };
 type Answer = { ok: true; text: string } | { ok: false; problem: ReadProblem };
 
 /** Well inside the 5 minutes a server request may take. */
 const TIMEOUT_MS = 240_000;
 
-export async function readDocument(provider: AiProvider, apiKey: string, file: FileToRead, today: string): Promise<ReadResult> {
+export async function readDocument(provider: AiProvider, apiKey: string, file: FileToRead | PageToRead, today: string): Promise<ReadResult> {
   const fetchImpl = usingStubProvider() ? recordedFetch : undefined;
-  const words = readingRequestText(file.fileName, today);
+  const words = isFile(file) ? readingRequestText(file.fileName, today) : pageRequestText(file.url, today);
   try {
     const answer =
       provider === "anthropic"
@@ -52,11 +60,12 @@ export async function readDocument(provider: AiProvider, apiKey: string, file: F
 
 /* ---------- Claude ---------- */
 
-async function askClaude(apiKey: string, file: FileToRead, words: string, fetchImpl?: typeof fetch): Promise<Answer> {
+async function askClaude(apiKey: string, file: FileToRead | PageToRead, words: string, fetchImpl?: typeof fetch): Promise<Answer> {
   const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
-  const data = file.bytes.toString("base64");
-  const source =
-    file.mimeType === "application/pdf"
+  const data = isFile(file) ? file.bytes.toString("base64") : "";
+  const source = !isFile(file)
+    ? { type: "text" as const, text: `<page>\n${file.text}\n</page>` }
+    : file.mimeType === "application/pdf"
       ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data } }
       : { type: "image" as const, source: { type: "base64" as const, media_type: file.mimeType as "image/jpeg" | "image/png" | "image/webp", data } };
   const message = await client.beta.messages.create({
@@ -78,11 +87,12 @@ async function askClaude(apiKey: string, file: FileToRead, words: string, fetchI
 
 /* ---------- ChatGPT ---------- */
 
-async function askChatGpt(apiKey: string, file: FileToRead, words: string, fetchImpl?: typeof fetch): Promise<Answer> {
+async function askChatGpt(apiKey: string, file: FileToRead | PageToRead, words: string, fetchImpl?: typeof fetch): Promise<Answer> {
   const client = new OpenAI({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
-  const dataUrl = `data:${file.mimeType};base64,${file.bytes.toString("base64")}`;
-  const part =
-    file.mimeType === "application/pdf"
+  const dataUrl = isFile(file) ? `data:${file.mimeType};base64,${file.bytes.toString("base64")}` : "";
+  const part = !isFile(file)
+    ? { type: "input_text" as const, text: `<page>\n${file.text}\n</page>` }
+    : file.mimeType === "application/pdf"
       ? { type: "input_file" as const, filename: file.fileName, file_data: dataUrl }
       : { type: "input_image" as const, image_url: dataUrl, detail: "high" as const };
   const response = await client.responses.create({
@@ -103,11 +113,16 @@ async function askChatGpt(apiKey: string, file: FileToRead, words: string, fetch
 
 const GEMINI_DECLINED = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "IMAGE_SAFETY"]);
 
-async function askGemini(apiKey: string, file: FileToRead, words: string, fetchImpl?: typeof fetch): Promise<Answer> {
+async function askGemini(apiKey: string, file: FileToRead | PageToRead, words: string, fetchImpl?: typeof fetch): Promise<Answer> {
   const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: 2 }, ...(fetchImpl ? { fetch: fetchImpl } : {}) } });
   const response = await ai.models.generateContent({
     model: READING_MODELS.google,
-    contents: [{ role: "user", parts: [{ inlineData: { mimeType: file.mimeType, data: file.bytes.toString("base64") } }, { text: words }] }],
+    contents: [
+      {
+        role: "user",
+        parts: [isFile(file) ? { inlineData: { mimeType: file.mimeType, data: file.bytes.toString("base64") } } : { text: `<page>\n${file.text}\n</page>` }, { text: words }],
+      },
+    ],
     config: { systemInstruction: READING_INSTRUCTIONS, responseMimeType: "application/json", responseJsonSchema: READING_SCHEMA },
   });
   const candidate = response.candidates?.[0];

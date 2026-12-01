@@ -18,6 +18,8 @@ export interface SuggestionView {
   /** For a prescription: the patient's name on it. */
   patientName: string;
   document: { id: string; fileName: string; mimeType: string; url: string | null } | null;
+  /** The web page it was read from, when it came from a pasted link (issue #24). */
+  sourceUrl: string | null;
 }
 
 const STATUSES: SuggestionStatus[] = ["reading", "ready", "failed", "approved"];
@@ -27,7 +29,7 @@ export async function getSuggestions(): Promise<SuggestionView[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("suggestions")
-    .select("id, household_id, status, problem, provider, proposal, updated_at, documents (id, file_name, file_path, mime_type)")
+    .select("id, household_id, status, problem, provider, proposal, updated_at, source_url, documents (id, file_name, file_path, mime_type)")
     .neq("status", "approved")
     .order("created_at", { ascending: false })
     .limit(50);
@@ -54,6 +56,7 @@ export async function getSuggestions(): Promise<SuggestionView[]> {
       document: r.documents
         ? { id: r.documents.id, fileName: r.documents.file_name, mimeType: r.documents.mime_type, url: urlFor.get(r.documents.file_path) ?? null }
         : null,
+      sourceUrl: r.source_url,
     };
   });
 }

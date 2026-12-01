@@ -10,7 +10,8 @@ import { AI_SAMPLES, type SampleName } from "@calendy/core/ai-samples";
 //   "refuse" a declined request · "slow" a late answer
 //   and the sample answer (packages/core/src/ai-samples.ts): "warranty-card", "service-receipt",
 //   "electricity", "hindi", "credit-card", "insurance", "prescription", "nothing", or else the
-//   LG split AC bill.
+//   LG split AC bill. For a web page (issue #24) its address picks: "event", "notice",
+//   "otp-login", or else nothing to set up.
 
 type Provider = "anthropic" | "openai" | "google";
 type Failure = "badkey" | "nocredit" | "busy" | "refuse";
@@ -24,6 +25,13 @@ const SAMPLES: [string, SampleName][] = [
   ["insurance", "insurancePolicy"],
   ["prescription", "prescription"],
   ["nothing", "nothing"],
+];
+
+/** For pasted links (issue #24): the page's address picks the answer; anything else has nothing to set up. */
+const PAGE_SAMPLES: [string, SampleName][] = [
+  ["otp-login", "signInPage"],
+  ["event", "eventPage"],
+  ["notice", "noticePage"],
 ];
 
 const json = (status: number, body: unknown) =>
@@ -139,11 +147,12 @@ export const recordedFetch: typeof fetch = async (input, init) => {
   if (!provider) throw new Error(`Recorded AI answers only cover the AI providers, not ${url}`);
   const body = typeof init?.body === "string" ? init.body : input instanceof Request ? await input.clone().text() : "";
   // The file name sits in the request's words; the file itself is base64 and can't match these.
-  const name = /file is called “([^”]*)”/.exec(body)?.[1]?.toLowerCase() ?? "";
+  const page = /web page at “([^”]*)”/.exec(body)?.[1]?.toLowerCase();
+  const name = page ?? /file is called “([^”]*)”/.exec(body)?.[1]?.toLowerCase() ?? "";
   if (name.includes("slow")) await new Promise((resolve) => setTimeout(resolve, 4000));
   const trouble = (["badkey", "nocredit", "busy", "refuse"] as const).find((w) => name.includes(w)) as Failure | undefined;
   if (trouble === "refuse") return refusal(provider);
   if (trouble) return failure(provider, trouble);
-  const sample = SAMPLES.find(([word]) => name.includes(word))?.[1] ?? "acBill";
+  const sample = page !== undefined ? (PAGE_SAMPLES.find(([word]) => page.includes(word))?.[1] ?? "nothing") : (SAMPLES.find(([word]) => name.includes(word))?.[1] ?? "acBill");
   return answer(provider, AI_SAMPLES[sample]);
 };

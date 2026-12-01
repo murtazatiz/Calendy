@@ -418,3 +418,44 @@ describe("suggestionState and messages", () => {
     expect(readProblemMessage("no_key", null)).toContain("fill it in by hand");
   });
 });
+
+describe("web pages (issue #24)", () => {
+  it("turn an event into an Appointment Reminder with its date, time and place", () => {
+    const lines = linesFromReading(read("eventPage"), TODAY);
+    expect(lines).toEqual([
+      { key: "reminder", ticked: true, title: "Sunburn Arena ft. Alan Walker", category: "appointment", dueDate: "2026-12-20", dueTime: "18:00", notes: "Jio World Garden, BKC, Mumbai" },
+    ]);
+    expect(describeLine(lines[0], TODAY)).toMatchObject({ label: "Appointment Reminder", detail: "20 Dec 2026, 6:00 pm · Jio World Garden, BKC, Mumbai" });
+    const plan = approvalPlan(lines, "home", "asha");
+    expect(plan.ok && plan.reminders[0]).toMatchObject({ role: "reminder", value: { category: "appointment", due_date: "2026-12-20", due_time: "18:00", notes: "Jio World Garden, BKC, Mumbai" } });
+    expect(suggestionTitle("event", "BookMyShow", "x")).toBe("Event from BookMyShow");
+  });
+
+  it("turn a public notice into a To-do on its date", () => {
+    const [line] = linesFromReading(read("noticePage"), TODAY);
+    expect(line).toMatchObject({ key: "reminder", category: "todo", title: "Store water: no water supply 10 am to 10 pm", dueDate: "2026-12-09", dueTime: "10:00" });
+  });
+
+  it("leave an event that's already over unticked", () => {
+    const [line] = linesFromReading({ ...read("eventPage"), dueDate: "2026-11-01" }, TODAY);
+    expect(line).toMatchObject({ ticked: false });
+    expect(describeLine(line, TODAY).note).toContain("already passed");
+  });
+
+  it("turn a product page into the Item with its usual warranty, counted from today", () => {
+    const lines = linesFromReading({ ...read("acBill"), documentKind: "product_page", purchaseDate: "", warrantyStated: true }, TODAY);
+    expect(lines[0]).toMatchObject({ key: "item", purchaseDate: TODAY });
+    expect(lines[1]).toMatchObject({ key: "warranty", dueDate: "2027-11-29", guessed: true });
+  });
+
+  it("know a sign-in page when AI sees one, and say when a page has nothing to set up", () => {
+    expect(read("signInPage").needsLogin).toBe(true);
+    expect(linesFromReading(read("nothing"), TODAY)).toEqual([]);
+    expect(nothingFoundMessage("other", true)).toContain("Nothing to set up on this page");
+  });
+
+  it("need a date for an appointment", () => {
+    const [line] = linesFromReading({ ...read("eventPage"), dueDate: "" }, TODAY);
+    expect(approvalPlan([line], "home", "asha")).toMatchObject({ ok: false, line: "reminder" });
+  });
+});

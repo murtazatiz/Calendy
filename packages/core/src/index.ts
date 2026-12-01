@@ -4,6 +4,7 @@ export * from "./households";
 export * from "./reminder-rules/alerts";
 export * from "./invites";
 export * from "./items";
+export * from "./links";
 export * from "./logo";
 export * from "./people";
 export * from "./reminder-rules/categories";

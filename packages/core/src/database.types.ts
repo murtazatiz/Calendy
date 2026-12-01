@@ -415,14 +415,14 @@ isOneToOne: false
                   ]
                 },"suggestions": {
                   Row: {
-                    "created_at": string,"created_by": string,"document_id": string | null,"household_id": string,"id": string,"problem": string | null,"proposal": Json | null,"provider": string | null,"status": string,"updated_at": string
+                    "created_at": string,"created_by": string,"document_id": string | null,"household_id": string,"id": string,"problem": string | null,"proposal": Json | null,"provider": string | null,"source_url": string | null,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string,"document_id"?: string | null,"household_id": string,"id"?: string,"problem"?: string | null,"proposal"?: Json | null,"provider"?: string | null,"status"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string,"document_id"?: string | null,"household_id": string,"id"?: string,"problem"?: string | null,"proposal"?: Json | null,"provider"?: string | null,"source_url"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"document_id"?: string | null,"household_id"?: string,"id"?: string,"problem"?: string | null,"proposal"?: Json | null,"provider"?: string | null,"status"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string,"document_id"?: string | null,"household_id"?: string,"id"?: string,"problem"?: string | null,"proposal"?: Json | null,"provider"?: string | null,"source_url"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

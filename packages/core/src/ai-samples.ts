@@ -27,6 +27,9 @@ const EMPTY = {
   currency: "",
   already_paid: false,
   patient_name: "",
+  due_time: "",
+  place: "",
+  needs_login: false,
   medicines: [] as {
     name: string;
     dose: string;
@@ -40,7 +43,19 @@ const EMPTY = {
   }[],
 };
 
-export type SampleName = "acBill" | "warrantyCard" | "serviceReceipt" | "electricityBill" | "hindiBill" | "creditCardBill" | "insurancePolicy" | "prescription" | "nothing";
+export type SampleName =
+  | "acBill"
+  | "warrantyCard"
+  | "serviceReceipt"
+  | "electricityBill"
+  | "hindiBill"
+  | "creditCardBill"
+  | "insurancePolicy"
+  | "prescription"
+  | "eventPage"
+  | "noticePage"
+  | "signInPage"
+  | "nothing";
 
 export const AI_SAMPLES: Record<SampleName, typeof EMPTY> = {
   /** A GST invoice for an AC from Croma (issue #21). */
@@ -161,6 +176,36 @@ export const AI_SAMPLES: Record<SampleName, typeof EMPTY> = {
       { name: "Pantocid 40 mg", dose: "1 tablet", times_of_day: ["morning"], as_written: "1-0-0 before breakfast x 10 days", food: "before food", every_days: 1, days: 10, as_needed: false, confidence: "high" },
       { name: "Montair LC", dose: "1 tablet", times_of_day: ["night"], as_written: "0-0-1 x 14 days", food: "", every_days: 1, days: 14, as_needed: false, confidence: "low" },
     ],
+  },
+  /** A public event page (issue #24): a concert in Mumbai. */
+  eventPage: {
+    ...EMPTY,
+    document_kind: "event",
+    text: "Sunburn Arena ft. Alan Walker | Mumbai. Sat, 20 Dec 2026, 6:00 PM onwards. Jio World Garden, BKC, Mumbai. Tickets from ₹1,499.",
+    seller: "BookMyShow",
+    reminder_title: "Sunburn Arena ft. Alan Walker",
+    due_date: "2026-12-20",
+    due_time: "18:00",
+    place: "Jio World Garden, BKC, Mumbai",
+    amount: "₹1,499",
+    currency: "INR",
+  },
+  /** A public notice (issue #24): a water cut in one ward. */
+  noticePage: {
+    ...EMPTY,
+    document_kind: "notice",
+    text: "Brihanmumbai Municipal Corporation. Water supply notice: water supply will remain shut in K-East ward (Andheri East) on Wednesday, 9 December 2026, from 10 am to 10 pm, for pipeline repairs. Citizens are requested to store water.",
+    seller: "BMC",
+    reminder_title: "Store water: no water supply 10 am to 10 pm",
+    due_date: "2026-12-09",
+    due_time: "10:00",
+    place: "K-East ward, Andheri East",
+  },
+  /** A page that turned out to be a sign-in screen, as AI sees it. */
+  signInPage: {
+    ...EMPTY,
+    text: "Sign in. Email or mobile phone number. Continue. New to Amazon? Create your Amazon account.",
+    needs_login: true,
   },
   /** Something with nothing to set up. */
   nothing: {
