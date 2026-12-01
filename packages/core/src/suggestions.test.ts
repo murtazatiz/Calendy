@@ -6,8 +6,10 @@ import {
   describeLine,
   firstService,
   type ItemRef,
+  lineId,
   linesFromReading,
   matchItem,
+  matchPatient,
   nothingFoundMessage,
   parseReading,
   READING_SCHEMA,
@@ -181,10 +183,133 @@ describe("insurance policies (issue #22)", () => {
   });
 });
 
+describe("prescriptions (issue #23)", () => {
+  it("turn three medicines, at different times and with Courses, into three correct lines", () => {
+    const reading = read("prescription");
+    expect(reading.patientName).toBe("Mr. Ramesh Sharma");
+    expect(linesFromReading(reading, TODAY)).toEqual([
+      {
+        key: "medicine",
+        index: 0,
+        ticked: true,
+        name: "Augmentin 625 mg",
+        dose: "1 tablet",
+        doseTimes: ["09:00", "21:00"],
+        everyDays: 1,
+        startDate: TODAY,
+        courseDays: "5",
+        notes: "After food. The prescription says “1-0-1 after food x 5 days”.",
+        confidence: "high",
+        asNeeded: false,
+      },
+      {
+        key: "medicine",
+        index: 1,
+        ticked: true,
+        name: "Pantocid 40 mg",
+        dose: "1 tablet",
+        doseTimes: ["09:00"],
+        everyDays: 1,
+        startDate: TODAY,
+        courseDays: "10",
+        notes: "Before food. The prescription says “1-0-0 before breakfast x 10 days”.",
+        confidence: "high",
+        asNeeded: false,
+      },
+      {
+        key: "medicine",
+        index: 2,
+        ticked: true,
+        name: "Montair LC",
+        dose: "1 tablet",
+        doseTimes: ["21:00"],
+        everyDays: 1,
+        startDate: TODAY,
+        courseDays: "14",
+        notes: "The prescription says “0-0-1 x 14 days”.",
+        confidence: "low",
+        asNeeded: false,
+      },
+    ]);
+  });
+
+  it("become daily medicine Reminders for the chosen Assignee, with their times and Course", () => {
+    const plan = approvalPlan(linesFromReading(read("prescription"), TODAY), "home", "asha", { assigneeId: "dad", today: TODAY, nowTime: "10:15" });
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.item).toBeNull();
+    expect(plan.reminders.map((r) => r.role)).toEqual(["medicine", "medicine", "medicine"]);
+    expect(plan.reminders[0].value).toMatchObject({
+      title: "Augmentin 625 mg",
+      category: "medicine",
+      important: true,
+      assignee_id: "dad",
+      household_id: "home",
+      dose: "1 tablet",
+      dose_times: ["09:00", "21:00"],
+      due_date: TODAY,
+      due_time: "09:00",
+      repeat_kind: "fixed",
+      repeat_every: 1,
+      repeat_unit: "day",
+      repeat_until: "2026-12-04", // 5 days: 30 Nov to 4 Dec
+      first_dose_after: "10:15", // started mid-morning: the 9 am dose isn't owed today
+    });
+    expect(plan.reminders[2].value).toMatchObject({ title: "Montair LC", dose_times: ["21:00"], repeat_until: "2026-12-13" });
+  });
+
+  it("flag what needs checking against the photo, and leave SOS medicines unticked", () => {
+    const [first, , third] = linesFromReading(read("prescription"), TODAY);
+    expect(describeLine(first, TODAY)).toEqual({
+      label: "Medicine",
+      headline: "Augmentin 625 mg",
+      detail: "1 tablet · 9:00 am and 9:00 pm · for 5 days. After food. The prescription says “1-0-1 after food x 5 days”.",
+      note: null,
+    });
+    expect(describeLine(third, TODAY).note).toBe("Hard to read: check the name, dose and times against the photo.");
+    const sos = linesFromReading({ ...read("prescription"), medicines: [{ ...read("prescription").medicines[0], asNeeded: true }] }, TODAY)[0];
+    expect(sos).toMatchObject({ ticked: false, asNeeded: true });
+    expect(describeLine(sos, TODAY).note).toContain("Only when needed");
+  });
+
+  it("make a weekly dose repeat every week", () => {
+    const weekly = { ...read("prescription").medicines[0], name: "Vitamin D3 60000 IU", timesOfDay: ["morning" as const], everyDays: 7, days: 56 };
+    const [line] = linesFromReading({ ...read("prescription"), medicines: [weekly] }, TODAY);
+    expect(describeLine(line, TODAY).detail).toContain("once a week, 9:00 am · for 56 days");
+    const plan = approvalPlan([line], "home", "asha");
+    expect(plan.ok && plan.reminders[0].value).toMatchObject({ repeat_every: 1, repeat_unit: "week" });
+  });
+
+  it("check edits like the medicine form does", () => {
+    const [line] = linesFromReading(read("prescription"), TODAY);
+    expect(approvalPlan([{ ...line, doseTimes: [] } as SuggestionLine], "home", "asha")).toMatchObject({ ok: false, line: "medicine-0" });
+    expect(approvalPlan([{ ...line, courseDays: "400" } as SuggestionLine], "home", "asha")).toMatchObject({ ok: false, line: "medicine-0" });
+    expect(approvalPlan([{ ...line, name: "" } as SuggestionLine], "home", "asha")).toMatchObject({ ok: false, line: "medicine-0" });
+  });
+
+  it("know whose prescription it is from the patient's name", () => {
+    const members = [
+      { id: "asha", name: "Asha Sharma", label: null },
+      { id: "dad", name: "Ramesh", label: "Dad" },
+    ];
+    expect(matchPatient("Mr. Ramesh Sharma", members)).toBe("dad");
+    expect(matchPatient("Smt. Asha", members)).toBe("asha");
+    expect(matchPatient("Baby Diya", members)).toBeNull();
+    expect(matchPatient("", members)).toBeNull();
+  });
+
+  it("each have their own name on the card", () => {
+    const lines = linesFromReading(read("prescription"), TODAY);
+    expect(lines.map(lineId)).toEqual(["medicine-0", "medicine-1", "medicine-2"]);
+    expect(cleanLines(JSON.parse(JSON.stringify(lines)))).toEqual(lines);
+    expect(cleanLines([lines[0], lines[0]])).toBeNull();
+  });
+});
+
 describe("other files", () => {
-  it("set nothing up from a prescription yet, and say why", () => {
-    expect(linesFromReading(read("prescription"), TODAY)).toEqual([]);
-    expect(nothingFoundMessage("prescription")).toContain("coming soon");
+  it("say a prescription with no readable medicines gave nothing", () => {
+    expect(linesFromReading({ ...read("prescription"), medicines: [] }, TODAY)).toEqual([]);
+    expect(nothingFoundMessage("prescription")).toContain("couldn’t make out the medicines");
   });
 
   it("propose nothing when nothing was found", () => {

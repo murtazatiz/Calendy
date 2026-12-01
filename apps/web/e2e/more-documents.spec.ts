@@ -112,7 +112,7 @@ test("electricity bills, in English or Hindi, and credit-card bills become Bill 
   await expect(sheet.getByLabel(/^Amount/)).toHaveValue("2400");
 });
 
-test("an insurance policy becomes an Item and a Renewal Reminder with the premium; a prescription waits for #23", async ({ page }) => {
+test("an insurance policy becomes an Item and a Renewal Reminder with the premium", async ({ page }) => {
   test.setTimeout(120_000);
   const meera = newPerson("meera");
   await signInWithCode(page, meera.email);
@@ -132,7 +132,4 @@ test("an insurance policy becomes an Item and a Renewal Reminder with the premiu
     warrantyUntil: "2027-03-31",
     reminders: [{ title: "Renew Star Health policy", category: "renewal", due_date: "2027-03-31", repeat_kind: null, amount: 24500 }],
   });
-
-  await readWithAi(page, "dr-mehta-prescription.png");
-  await expect(card(page, "Prescription from Dr. Mehta Clinic").getByRole("status")).toContainText("Setting up medicines from prescriptions is coming soon", { timeout: 20_000 });
 });

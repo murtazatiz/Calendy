@@ -1,6 +1,6 @@
 "use server";
 
-import { approvalPlan, cleanLines, READING_GIVE_UP_MINUTES } from "@calendy/core";
+import { approvalPlan, cleanLines, isoDate, localDateIn, READING_GIVE_UP_MINUTES } from "@calendy/core";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -50,7 +50,7 @@ export async function retryReading(id: string): Promise<Outcome> {
  * Approve (D-050): saves exactly the ticked lines, as edited, in the chosen Household, on the
  * right Item, then files the bill with what was saved. If any part fails, nothing is kept.
  */
-export async function approveSuggestion(id: string, householdId: string, rawLines: unknown): Promise<Outcome> {
+export async function approveSuggestion(id: string, householdId: string, rawLines: unknown, assigneeId: string | null = null): Promise<Outcome> {
   const lines = cleanLines(rawLines);
   if (!lines) return TRY_AGAIN;
   const supabase = await createClient();
@@ -59,7 +59,12 @@ export async function approveSuggestion(id: string, householdId: string, rawLine
   const { data: s } = await supabase.from("suggestions").select("status").eq("id", id).maybeSingle();
   if (!s || s.status !== "ready") return GONE;
 
-  const plan = approvalPlan(lines, householdId, auth.user.id);
+  // "Today" and the time where the person is, so a medicine starting now owes only the doses to come.
+  const { data: profile } = await supabase.from("profiles").select("time_zone").eq("id", auth.user.id).maybeSingle();
+  const zone = profile?.time_zone || "Asia/Kolkata";
+  const now = new Date();
+  const nowTime = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(now);
+  const plan = approvalPlan(lines, householdId, auth.user.id, { assigneeId: assigneeId ?? undefined, today: isoDate(localDateIn(now, zone)), nowTime });
   if (!plan.ok) return plan;
 
   // Everything in one step in the database (save_suggestion): a part that fails keeps nothing.
@@ -72,13 +77,17 @@ export async function approveSuggestion(id: string, householdId: string, rawLine
     p_reminders: plan.reminders.map((r) => ({ role: r.role, serviced_on: r.servicedOn, value: { ...r.value } })),
   });
   if (error) {
+    if (error.code === "42501" && plan.reminders.some((r) => r.role === "medicine")) {
+      return { ok: false, message: "Medicines can only be for someone in this Household. Pick who takes them." };
+    }
     return error.code === "42501" ? { ok: false, message: "Something here changed meanwhile, or isn’t yours to save. Have another look." } : TRY_AGAIN;
   }
   refresh();
 
   const count = plan.reminders.length;
   const reminders = count === 1 ? plan.reminders[0].value.title : `${count} Reminders`;
-  let message = `Added: ${reminders}`;
+  const medicinesOnly = count > 0 && plan.reminders.every((r) => r.role === "medicine");
+  let message = medicinesOnly ? `Added ${count} medicine${count === 1 ? "" : "s"}` : `Added: ${reminders}`;
   if (planned && planned.existingId !== null) {
     const { data: existing } = await supabase.from("items").select("name").eq("id", planned.existingId).maybeSingle();
     message = `Saved to ${existing?.name ?? "your Item"}${count ? `: ${reminders}` : ""}`;

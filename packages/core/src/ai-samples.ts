@@ -26,6 +26,18 @@ const EMPTY = {
   amount: "",
   currency: "",
   already_paid: false,
+  patient_name: "",
+  medicines: [] as {
+    name: string;
+    dose: string;
+    times_of_day: string[];
+    as_written: string;
+    food: string;
+    every_days: number;
+    days: number;
+    as_needed: boolean;
+    confidence: string;
+  }[],
 };
 
 export type SampleName = "acBill" | "warrantyCard" | "serviceReceipt" | "electricityBill" | "hindiBill" | "creditCardBill" | "insurancePolicy" | "prescription" | "nothing";
@@ -137,12 +149,18 @@ export const AI_SAMPLES: Record<SampleName, typeof EMPTY> = {
     amount: "₹24,500",
     currency: "INR",
   },
-  /** A prescription: medicines come in issue #23. */
+  /** A handwritten prescription for three medicines, at different times, with Courses (issue #23). */
   prescription: {
     ...EMPTY,
     document_kind: "prescription",
-    text: "Dr. Mehta Clinic. Rx: Tab. Metformin 500 mg, 1-0-1 after food, 30 days.",
-    seller: "Dr. Mehta Clinic",
+    text: "Dr. Anil Mehta, MBBS MD. Mehta Clinic, Andheri East. Date: 30/11/2026. Patient: Mr. Ramesh Sharma, 68 M. Rx 1) Tab Augmentin 625 mg 1-0-1 after food x 5 days 2) Tab Pantocid 40 mg 1-0-0 before breakfast x 10 days 3) Tab Montair LC 0-0-1 x 14 days. Review after 2 weeks.",
+    seller: "Mehta Clinic",
+    patient_name: "Mr. Ramesh Sharma",
+    medicines: [
+      { name: "Augmentin 625 mg", dose: "1 tablet", times_of_day: ["morning", "night"], as_written: "1-0-1 after food x 5 days", food: "after food", every_days: 1, days: 5, as_needed: false, confidence: "high" },
+      { name: "Pantocid 40 mg", dose: "1 tablet", times_of_day: ["morning"], as_written: "1-0-0 before breakfast x 10 days", food: "before food", every_days: 1, days: 10, as_needed: false, confidence: "high" },
+      { name: "Montair LC", dose: "1 tablet", times_of_day: ["night"], as_written: "0-0-1 x 14 days", food: "", every_days: 1, days: 14, as_needed: false, confidence: "low" },
+    ],
   },
   /** Something with nothing to set up. */
   nothing: {

@@ -7,6 +7,7 @@ import { amountCurrency, amountText, formatAmount, normaliseDigits, parseAmount,
 import { type CleanItem, checkItem, isItemKind, ITEM_KINDS, type ItemKind, itemKindLabel, newItemDraft, shortDate } from "./items";
 import { type CleanReminder, checkDraft, newDraft } from "./reminder-rules/input";
 import { addDays, addInterval } from "./reminder-rules/repeats";
+import { formatTime } from "./reminder-rules/status";
 
 /* ---------- what the AI is asked for ---------- */
 
@@ -58,6 +59,8 @@ export const READING_SCHEMA = {
     "amount",
     "currency",
     "already_paid",
+    "patient_name",
+    "medicines",
   ],
   properties: {
     document_kind: { type: "string", enum: [...DOCUMENT_KINDS], description: "What the document is. Phone, internet, gas, water and electricity bills and credit-card statements are utility_bill." },
@@ -102,6 +105,35 @@ export const READING_SCHEMA = {
     },
     currency: { type: "string", description: "The amount's currency as a three-letter code, such as INR, or empty." },
     already_paid: { type: "boolean", description: "True when the document shows the amount has already been paid." },
+    patient_name: { type: "string", description: "For a prescription: the patient's name as written, or empty." },
+    medicines: {
+      type: "array",
+      description: "For a prescription: every medicine prescribed, in the order written. Empty for other documents.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "dose", "times_of_day", "as_written", "food", "every_days", "days", "as_needed", "confidence"],
+        properties: {
+          name: { type: "string", description: "The medicine's name with its strength, as written, such as \"Augmentin 625 mg\" or \"Vitamin D3 60000 IU\"." },
+          dose: { type: "string", description: "How much to take each time, such as \"1 tablet\", \"5 ml\" or \"2 puffs\"." },
+          times_of_day: {
+            type: "array",
+            description: "When in the day to take it: 1-0-1 is morning and night, BD is morning and night, TDS is morning, afternoon and night, HS is night.",
+            items: { type: "string", enum: ["morning", "afternoon", "evening", "night"] },
+          },
+          as_written: { type: "string", description: "The timing exactly as written on the prescription, such as \"1-0-1\" or \"BD x 5 days\"." },
+          food: { type: "string", enum: ["before food", "after food", "with food", ""], description: "Whether to take it before, after or with food, if written." },
+          every_days: { type: "integer", description: "How often, in days: 1 for daily, 2 for alternate days, 7 for once a week." },
+          days: { type: "integer", description: "For how many days (the Course), such as 5 for \"x 5 days\" or 7 for \"1 week\". 0 when no duration is written." },
+          as_needed: { type: "boolean", description: "True for SOS or \"when required\" medicines with no set times." },
+          confidence: {
+            type: "string",
+            enum: ["high", "medium", "low"],
+            description: "How sure you are that you read this medicine's name, dose and timing correctly. Use low for unclear handwriting.",
+          },
+        },
+      },
+    },
   },
 } as const;
 
@@ -112,6 +144,7 @@ export const READING_INSTRUCTIONS = `You read one photo or PDF that a family upl
 - Service receipts: what was serviced, the date of the service, and the next service date if one is written.
 - Utility, phone, internet and credit-card bills: who it's from, the total amount due (not the minimum due), the due date, and whether it's already paid.
 - Insurance policies: the policy, the insurer, the policy number, the premium and the date it ends or must be renewed.
+- Prescriptions: the doctor or clinic, the patient, and every medicine with its strength, dose, times of day, food instructions and for how many days. Indian prescriptions often write timing as morning-afternoon-night counts (1-0-1) or as OD, BD, TDS, QID, HS or SOS. Read handwriting carefully and say how sure you are about each medicine: a misread medicine could harm someone.
 
 Calendy is used mostly in India. Expect GST invoices and rupee amounts written with lakhs, such as ₹1,23,456.00. Dates are usually written day first, so 03/04/2026 means 3 April 2026 unless the document shows otherwise. Documents may be in Hindi or another Indian language: read them in that language, keep their words in the text field as written, and fill the other fields in English with dates as YYYY-MM-DD.
 
@@ -151,6 +184,56 @@ export interface Reading {
   amount: number | null;
   currency: string;
   alreadyPaid: boolean;
+  patientName: string;
+  medicines: ReadMedicine[];
+}
+
+export const TIMES_OF_DAY = ["morning", "afternoon", "evening", "night"] as const;
+export type TimeOfDay = (typeof TIMES_OF_DAY)[number];
+export type Confidence = "high" | "medium" | "low";
+
+/** One medicine read from a prescription (issue #23). */
+export interface ReadMedicine {
+  name: string;
+  dose: string;
+  timesOfDay: TimeOfDay[];
+  asWritten: string;
+  food: "before food" | "after food" | "with food" | "";
+  /** 1 daily, 2 alternate days, 7 weekly. */
+  everyDays: number;
+  /** The Course, or 0 when the prescription gives no duration. */
+  days: number;
+  asNeeded: boolean;
+  confidence: Confidence;
+}
+
+/** The clock time Calendy suggests for each part of the day; people change them on the card. */
+export const TIME_OF_DAY_TIMES: Record<TimeOfDay, string> = { morning: "09:00", afternoon: "14:00", evening: "18:00", night: "21:00" };
+
+const FOODS = ["before food", "after food", "with food"] as const;
+
+function readMedicines(v: unknown): ReadMedicine[] {
+  if (!Array.isArray(v)) return [];
+  return v.slice(0, 12).flatMap((raw): ReadMedicine[] => {
+    if (!raw || typeof raw !== "object") return [];
+    const m = raw as Record<string, unknown>;
+    const name = str(m.name, 140);
+    if (!name) return [];
+    const times = Array.isArray(m.times_of_day) ? TIMES_OF_DAY.filter((t) => (m.times_of_day as unknown[]).includes(t)) : [];
+    return [
+      {
+        name,
+        dose: str(m.dose, 80),
+        timesOfDay: times,
+        asWritten: str(m.as_written, 80),
+        food: FOODS.includes(m.food as (typeof FOODS)[number]) ? (m.food as ReadMedicine["food"]) : "",
+        everyDays: whole(m.every_days, 30) || 1,
+        days: whole(m.days, 365),
+        asNeeded: m.as_needed === true,
+        confidence: m.confidence === "high" || m.confidence === "low" ? m.confidence : "medium",
+      },
+    ];
+  });
 }
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -197,6 +280,8 @@ export function parseReading(answer: unknown): Reading | null {
     amount: amount === 0 ? null : amount,
     currency: amountCurrency(r.amount, r.currency),
     alreadyPaid: r.already_paid === true,
+    patientName: str(r.patient_name, 80),
+    medicines: readMedicines(r.medicines),
   };
 }
 
@@ -235,6 +320,26 @@ export function matchItem(reading: Reading, items: readonly ItemRef[]): ItemRef 
     if (score >= 3 && (!best || score > best.score)) best = { item, score };
   }
   return best?.item ?? null;
+}
+
+/* ---------- whose prescription ---------- */
+
+const HONORIFICS = new Set(["mr", "mrs", "ms", "miss", "smt", "shri", "sri", "shrimati", "kum", "master", "baby", "dr", "prof"]);
+const firstName = (s: string | null | undefined) =>
+  (s ?? "")
+    .toLowerCase()
+    .split(/[^a-z\u0900-\u097f]+/)
+    .find((w) => w && !HONORIFICS.has(w)) ?? "";
+
+/**
+ * The Household Member a prescription is for, from the patient's name on it: "Mr. Ramesh
+ * Sharma" is the Member called Ramesh, or the one you've labelled "Ramesh". Null if unsure.
+ */
+export function matchPatient(patientName: string, members: readonly { id: string; name: string; label?: string | null }[]): string | null {
+  const wanted = firstName(patientName);
+  if (!wanted) return null;
+  const found = members.filter((m) => firstName(m.name) === wanted || firstName(m.label) === wanted);
+  return found.length === 1 ? found[0].id : null;
 }
 
 /* ---------- the lines on the card ---------- */
@@ -295,8 +400,34 @@ export interface RenewalLine {
   currency: string;
 }
 
-export type SuggestionLine = ItemLine | WarrantyLine | ServiceLine | BillLine | RenewalLine;
+export interface MedicineLine {
+  key: "medicine";
+  /** Which medicine on the prescription, from 0. */
+  index: number;
+  ticked: boolean;
+  name: string;
+  dose: string;
+  /** "HH:MM" for each dose of the day. */
+  doseTimes: string[];
+  /** 1 daily, 2 alternate days, 7 weekly. */
+  everyDays: number;
+  startDate: string;
+  /** The Course in days ("10"), or "" for no end. */
+  courseDays: string;
+  notes: string;
+  /** How sure the AI was; anything but high is flagged for checking against the photo. */
+  confidence: Confidence;
+  /** SOS: no set times, so left unticked. */
+  asNeeded: boolean;
+}
+
+export type SuggestionLine = ItemLine | WarrantyLine | ServiceLine | BillLine | RenewalLine | MedicineLine;
 export type LineKey = SuggestionLine["key"];
+
+/** A line's own name on the card: its key, or "medicine-2" for the third medicine. */
+export function lineId(line: Pick<SuggestionLine, "key"> & { index?: number }): string {
+  return line.key === "medicine" ? `medicine-${line.index ?? 0}` : line.key;
+}
 
 /** When the warranty ends: as stated, or worked out from the purchase date. */
 export function warrantyEnd(reading: Pick<Reading, "warrantyUntil" | "purchaseDate" | "warrantyMonths">): string {
@@ -367,7 +498,25 @@ export function linesFromReading(reading: Reading, today: string, items: readonl
 
   switch (reading.documentKind) {
     case "prescription":
-      return []; // Medicines from prescriptions: issue #23.
+      return reading.medicines.map((m, index): MedicineLine => {
+        const times = (m.timesOfDay.length ? m.timesOfDay : ["morning" as const]).map((t) => TIME_OF_DAY_TIMES[t]);
+        const food = m.food ? `${m.food[0].toUpperCase()}${m.food.slice(1)}.` : "";
+        const written = m.asWritten ? `The prescription says “${m.asWritten}”.` : "";
+        return {
+          key: "medicine",
+          index,
+          ticked: !m.asNeeded,
+          name: m.name,
+          dose: m.dose,
+          doseTimes: [...new Set(times)].sort(),
+          everyDays: m.everyDays,
+          startDate: today,
+          courseDays: m.days ? String(m.days) : "",
+          notes: [food, written].filter(Boolean).join(" "),
+          confidence: m.confidence,
+          asNeeded: m.asNeeded,
+        };
+      });
     case "utility_bill":
       return bill();
     case "insurance_policy":
@@ -414,11 +563,11 @@ export function linesFromReading(reading: Reading, today: string, items: readonl
 
 /** Lines sent back from a browser, checked for shape (their values are checked on approval). */
 export function cleanLines(raw: unknown): SuggestionLine[] | null {
-  if (!Array.isArray(raw) || raw.length > 4) return null;
+  if (!Array.isArray(raw) || raw.length > 16) return null;
   const lines: SuggestionLine[] = [];
   for (const l of raw as Record<string, unknown>[]) {
     if (!l || typeof l !== "object" || typeof l.ticked !== "boolean") return null;
-    if (lines.some((x) => x.key === l.key)) return null;
+    if (lines.some((x) => lineId(x) === lineId({ key: l.key as LineKey, index: Number(l.index) }))) return null;
     const s = (v: unknown) => (typeof v === "string" ? v : "");
     const ticked = l.ticked;
     if (l.key === "item") {
@@ -445,6 +594,23 @@ export function cleanLines(raw: unknown): SuggestionLine[] | null {
       lines.push({ key: "bill", ticked, title: s(l.title), dueDate: s(l.dueDate), amount: s(l.amount), currency: s(l.currency) || "INR", paid: l.paid === true });
     } else if (l.key === "renewal") {
       lines.push({ key: "renewal", ticked, title: s(l.title), dueDate: s(l.dueDate), amount: s(l.amount), currency: s(l.currency) || "INR" });
+    } else if (l.key === "medicine") {
+      const index = Number(l.index);
+      if (!Number.isInteger(index) || index < 0 || index > 15) return null;
+      lines.push({
+        key: "medicine",
+        index,
+        ticked,
+        name: s(l.name),
+        dose: s(l.dose),
+        doseTimes: Array.isArray(l.doseTimes) ? l.doseTimes.filter((t): t is string => typeof t === "string").slice(0, 12) : [],
+        everyDays: typeof l.everyDays === "number" ? l.everyDays : Number(l.everyDays),
+        startDate: s(l.startDate),
+        courseDays: s(l.courseDays),
+        notes: s(l.notes),
+        confidence: l.confidence === "high" || l.confidence === "low" ? l.confidence : "medium",
+        asNeeded: l.asNeeded === true,
+      });
     } else return null;
   }
   return lines;
@@ -459,7 +625,7 @@ export type PlannedItem =
 
 export interface PlannedReminder {
   /** What it is to the Item: a second warranty or renewal updates the one it has (issue #22). */
-  role: "warranty" | "service" | "bill" | "renewal";
+  role: "warranty" | "service" | "bill" | "renewal" | "medicine";
   /** From a service receipt: recorded as Done that day, and the repeat counts on from it. */
   servicedOn: string | null;
   value: CleanReminder;
@@ -467,7 +633,7 @@ export interface PlannedReminder {
 
 export type ApprovalPlan =
   | { ok: true; item: PlannedItem | null; reminders: PlannedReminder[] }
-  | { ok: false; line?: LineKey; message: string };
+  | { ok: false; line?: string; message: string };
 
 const realDay = (s: string) => readDate(s) === s && s !== "";
 
@@ -475,14 +641,22 @@ const realDay = (s: string) => readDate(s) === s && s !== "";
  * What Approve saves (D-050): exactly the ticked lines, as edited, in the chosen Household,
  * checked with the same rules as the hand-filled forms.
  */
-export function approvalPlan(lines: SuggestionLine[], householdId: string, personId: string): ApprovalPlan {
+export interface ApprovalContext {
+  /** Who takes the medicines (issue #23); everything else is for the person approving. */
+  assigneeId?: string;
+  /** "YYYY-MM-DD" and "HH:MM" where the person is, so a medicine starting today owes only the doses still to come. */
+  today?: string;
+  nowTime?: string;
+}
+
+export function approvalPlan(lines: SuggestionLine[], householdId: string, personId: string, context: ApprovalContext = {}): ApprovalPlan {
   const ticked = lines.filter((l) => l.ticked);
   if (!ticked.length) return { ok: false, message: "Tick at least one thing to save, or Dismiss." };
   let item: PlannedItem | null = null;
   const reminders: PlannedReminder[] = [];
   const reminder = (line: Exclude<SuggestionLine, ItemLine>, value: Parameters<typeof checkDraft>[0], role: PlannedReminder["role"], servicedOn: string | null = null): ApprovalPlan | null => {
     const checked = checkDraft(value);
-    if (!checked.ok) return { ok: false, line: line.key, message: checked.message };
+    if (!checked.ok) return { ok: false, line: lineId(line), message: checked.message };
     reminders.push({ role, servicedOn, value: checked.value });
     return null;
   };
@@ -524,6 +698,28 @@ export function approvalPlan(lines: SuggestionLine[], householdId: string, perso
         "service",
         line.servicedOn || null,
       );
+    } else if (line.key === "medicine") {
+      const id = lineId(line);
+      if (!line.startDate) return { ok: false, line: id, message: "Pick the day to start." };
+      if (!Number.isInteger(line.everyDays) || line.everyDays < 1 || line.everyDays > 30) return { ok: false, line: id, message: "Every 1 to 30 days." };
+      const weekly = line.everyDays === 7;
+      problem = reminder(
+        line,
+        {
+          ...newDraft(householdId, context.assigneeId || personId, "medicine"),
+          title: line.name,
+          dose: line.dose,
+          doseTimes: line.doseTimes,
+          dueDate: line.startDate,
+          repeats: true,
+          repeatEvery: weekly ? 1 : line.everyDays,
+          repeatUnit: weekly ? "week" : "day",
+          courseDays: line.courseDays,
+          notes: line.notes,
+          ...(context.today && context.nowTime && line.startDate === context.today ? { firstDoseAfter: context.nowTime } : {}),
+        },
+        "medicine",
+      );
     } else {
       if (!line.dueDate) return { ok: false, line: line.key, message: line.key === "bill" ? "Pick the date it’s due." : "Pick the date it renews." };
       const cat = line.key === "bill" ? "bill" : "renewal";
@@ -558,6 +754,7 @@ export const LINE_LABELS: Record<LineKey, string> = {
   service: "Servicing Reminder",
   bill: "Bill Reminder",
   renewal: "Renewal Reminder",
+  medicine: "Medicine",
 };
 
 const money = (amount: string, currency: string) => {
@@ -627,6 +824,24 @@ export function describeLine(line: SuggestionLine, today: string, existingName?:
         note: null,
       };
     }
+    case "medicine": {
+      const times = line.doseTimes.map((t) => formatTime(t));
+      const when = times.length ? (times.length === 1 ? times[0] : `${times.slice(0, -1).join(", ")} and ${times.at(-1)}`) : "pick a time";
+      const often = line.everyDays === 1 ? "" : line.everyDays === 7 ? "once a week, " : `every ${line.everyDays} days, `;
+      const course = line.courseDays ? `for ${line.courseDays} day${line.courseDays === "1" ? "" : "s"}` : "no end date";
+      return {
+        label: LINE_LABELS.medicine,
+        headline: line.name,
+        detail: [line.dose, `${often}${when}`, course].filter(Boolean).join(" · ") + (line.notes ? `. ${line.notes}` : ""),
+        note: line.asNeeded
+          ? "Only when needed (SOS), so it’s left unticked: Calendy can’t remind you of it at set times."
+          : line.confidence === "low"
+            ? "Hard to read: check the name, dose and times against the photo."
+            : line.confidence === "medium"
+              ? "Check this one against the photo."
+              : null,
+      };
+    }
   }
 }
 
@@ -688,7 +903,7 @@ export function readProblemMessage(problem: ReadProblem, provider: AiProvider | 
 /** What the card says when a file was read but gave nothing to set up. */
 export function nothingFoundMessage(kind: DocumentKind | null): string {
   return kind === "prescription"
-    ? "This looks like a prescription. Setting up medicines from prescriptions is coming soon: for now, add them by hand."
+    ? "AI couldn’t make out the medicines on this prescription. Try a sharper photo, or add them by hand."
     : "AI didn’t find anything to set up in this file. Fill it in by hand, or dismiss it.";
 }
 

@@ -269,3 +269,21 @@ export async function remindersOnItem(username: string, itemName: string) {
   }[];
   return { warrantyUntil: item.warranty_until, reminders };
 }
+
+/** The medicines someone takes, as the database holds them (issue #23). */
+export async function medicinesFor(username: string) {
+  const [person] = (await asService(`profiles?username=eq.${username}&select=id`)) as { id: string }[];
+  return (await asService(
+    `reminders?assignee_id=eq.${person.id}&category=eq.medicine&select=id,title,dose,dose_times,due_date,repeat_until,first_dose_after,notes&order=title`,
+  )) as { id: string; title: string; dose: string; dose_times: string[]; due_date: string; repeat_until: string | null; first_dose_after: string | null; notes: string | null }[];
+}
+
+/** What an uploaded file was filed with, by its name (the newest such file). */
+export async function filedWith(fileName: string): Promise<{ item_id: string | null; reminder_id: string | null; ai_text: string | null }> {
+  const rows = (await asService(`documents?file_name=eq.${encodeURIComponent(fileName)}&select=item_id,reminder_id,ai_text&order=created_at.desc&limit=1`)) as {
+    item_id: string | null;
+    reminder_id: string | null;
+    ai_text: string | null;
+  }[];
+  return rows[0];
+}

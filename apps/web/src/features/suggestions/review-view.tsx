@@ -2,15 +2,18 @@
 
 import {
   currencySymbol,
+  DOSE_TIMES_MAX,
   describeLine,
   isItemKind,
   ITEM_KINDS,
   type ItemRef,
-  type LineKey,
+  lineId,
+  matchPatient,
   nothingFoundMessage,
   providerLabel,
   readProblemMessage,
   RETRYABLE,
+  shownName,
   type SuggestionLine,
   suggestionState,
   suggestionTitle,
@@ -98,7 +101,7 @@ function SuggestionCard({
   const ids = useId();
   const [lines, setLines] = useState<SuggestionLine[]>(s.lines ?? []);
   const [householdId, setHouseholdId] = useState(households.some((h) => h.id === s.householdId) ? s.householdId : (households[0]?.id ?? ""));
-  const [editing, setEditing] = useState<LineKey | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ message: string; line?: string } | null>(null);
   const [byHand, setByHand] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -108,13 +111,22 @@ function SuggestionCard({
   const fileName = s.document?.fileName ?? "File";
   const title = state.status === "ready" ? suggestionTitle(s.documentKind, s.seller, fileName) : fileName;
   const householdItems = items.filter((i) => i.householdId === householdId);
+  // Medicines are for someone (issue #23): whoever's name is on the prescription, if they're a
+  // Member, otherwise the person approving.
+  const members = households.find((h) => h.id === householdId)?.members ?? [];
+  const forWhomIn = (id: string) => {
+    const people = households.find((h) => h.id === id)?.members ?? [];
+    return matchPatient(s.patientName, people) ?? personId;
+  };
+  const [assigneeId, setAssigneeId] = useState(() => forWhomIn(householdId));
+  const medicines = lines.some((l) => l.key === "medicine");
   const language = s.language && !/^english$/i.test(s.language) ? `, from ${s.language}` : "";
 
-  function update(key: LineKey, patch: Partial<SuggestionLine>) {
+  function update(id: string, patch: Partial<SuggestionLine>) {
     setLines((all) => {
-      const before = all.find((l) => l.key === key);
+      const before = all.find((l) => lineId(l) === id);
       return all.map((l) => {
-        if (l.key === key) return { ...l, ...patch } as SuggestionLine;
+        if (lineId(l) === id) return { ...l, ...patch } as SuggestionLine;
         // Renaming the Item, or changing its warranty date, carries over to its Reminders
         // while they still say what the AI first proposed.
         if (before?.key === "item" && l.key === "warranty") {
@@ -141,16 +153,17 @@ function SuggestionCard({
   // An Item from one Household can't take things saved to another.
   function pickHousehold(id: string) {
     setHouseholdId(id);
+    if (!households.find((h) => h.id === id)?.members.some((m) => m.id === assigneeId)) setAssigneeId(forWhomIn(id));
     setLines((all) => all.map((l) => (l.key === "item" && l.existingId && !items.some((i) => i.id === l.existingId && i.householdId === id) ? { ...l, existingId: null } : l)));
   }
 
   function approve() {
     setProblem(null);
     startTransition(async () => {
-      const result = await approveSuggestion(s.id, householdId, lines);
+      const result = await approveSuggestion(s.id, householdId, lines, medicines ? assigneeId : null);
       if (!result.ok) {
         setProblem(result);
-        if (result.line) setEditing(result.line as LineKey);
+        if (result.line) setEditing(result.line);
       } else toast(result.message ?? "Saved");
     });
   }
@@ -207,21 +220,40 @@ function SuggestionCard({
   } else {
     body = (
       <div className="flex flex-col gap-3">
+        {medicines ? (
+          <p className="rounded-2xl bg-(--pill-amber-bg) px-4 py-3 text-[15px] text-(--pill-amber-ink)">
+            A misread prescription could be harmful. Check each medicine, dose and time against the photo before approving.
+          </p>
+        ) : null}
         <ul className="flex flex-col gap-2" aria-label="What to add">
           {lines.map((line) => (
             <LineRow
-              key={line.key}
+              key={lineId(line)}
               line={line}
               today={now ? isoToday(now) : ""}
               items={householdItems}
-              editing={editing === line.key}
-              problem={problem?.line === line.key ? problem.message : null}
-              onToggle={(ticked) => update(line.key, { ticked })}
-              onEdit={() => setEditing(editing === line.key ? null : line.key)}
-              onChange={(patch) => update(line.key, patch)}
+              editing={editing === lineId(line)}
+              problem={problem?.line === lineId(line) ? problem.message : null}
+              onToggle={(ticked) => update(lineId(line), { ticked })}
+              onEdit={() => setEditing(editing === lineId(line) ? null : lineId(line))}
+              onChange={(patch) => update(lineId(line), patch)}
             />
           ))}
         </ul>
+        {medicines && members.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={`${ids}-assignee`} className="text-sm font-semibold">
+              Who takes these?
+            </label>
+            <select id={`${ids}-assignee`} className={`${fieldClass} h-10 w-auto appearance-auto py-0 text-[15px]`} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.id === personId ? `Me (${shownName(m)})` : shownName(m)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
         {households.length > 1 ? (
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor={`${ids}-household`} className="text-sm font-semibold">
@@ -253,9 +285,11 @@ function SuggestionCard({
     <li>
       <article
         aria-labelledby={`${ids}-title`}
-        className="grid gap-4 rounded-[24px] border border-line bg-tile p-4 shadow-[0_1px_2px_rgb(26_43_35/0.05)] sm:grid-cols-[168px_minmax(0,1fr)] sm:p-5"
+        className={`grid gap-4 rounded-[24px] border border-line bg-tile p-4 shadow-[0_1px_2px_rgb(26_43_35/0.05)] sm:p-5 ${
+          s.documentKind === "prescription" ? "sm:grid-cols-[240px_minmax(0,1fr)]" : "sm:grid-cols-[168px_minmax(0,1fr)]"
+        }`}
       >
-        <Preview document={s.document} />
+        <Preview document={s.document} tall={s.documentKind === "prescription"} />
         <div className="flex min-w-0 flex-col gap-3">
           <div>
             <h2 id={`${ids}-title`} className="line-clamp-2 font-display text-[1.5rem] leading-tight font-semibold break-words">
@@ -324,7 +358,16 @@ function LineRow({
   const existing = line.key === "item" && line.existingId ? items.find((i) => i.id === line.existingId) : undefined;
   const { label, headline, detail, note } = describeLine(existing ? line : line.key === "item" ? { ...line, existingId: null } : line, today, existing?.name);
   return (
-    <li className={`rounded-2xl border transition-colors ${line.ticked ? "border-line-strong bg-surface" : "border-line bg-transparent"}`}>
+    <li
+      data-check={line.key === "medicine" && line.confidence !== "high" ? line.confidence : undefined}
+      className={`rounded-2xl border transition-colors ${
+        line.key === "medicine" && line.confidence === "low" && line.ticked
+          ? "border-(--pill-amber-ink)/40 bg-(--pill-amber-bg)/40 ring-1 ring-(--pill-amber-ink)/30"
+          : line.ticked
+            ? "border-line-strong bg-surface"
+            : "border-line bg-transparent"
+      }`}
+    >
       <div className="flex items-start gap-3 p-3">
         <input
           id={`${ids}-tick`}
@@ -340,7 +383,16 @@ function LineRow({
           <span id={`${ids}-detail`} className="block text-sm text-muted">
             {detail}
           </span>
-          {note ? <span className="mt-1 block text-sm text-(--pill-amber-ink)">{note}</span> : null}
+          {note ? (
+            <span className="mt-1 flex items-start gap-1.5 text-sm font-medium text-(--pill-amber-ink)">
+              {line.key === "medicine" && line.confidence === "low" ? (
+                <svg viewBox="0 0 16 16" aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" fill="currentColor">
+                  <path d="M8 1.5 15 14H1L8 1.5Zm0 4.2a.8.8 0 0 0-.8.8v3.2a.8.8 0 0 0 1.6 0V6.5a.8.8 0 0 0-.8-.8Zm0 6.8a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z" />
+                </svg>
+              ) : null}
+              {note}
+            </span>
+          ) : null}
         </label>
         <button
           type="button"
@@ -354,7 +406,9 @@ function LineRow({
       </div>
       {editing ? (
         <div className="grid grid-cols-2 gap-3 border-t border-line px-3 pt-3 pb-4">
-          {line.key === "item" ? (
+          {line.key === "medicine" ? (
+            <MedicineFields ids={ids} line={line} onChange={onChange} />
+          ) : line.key === "item" ? (
             <>
               {items.length ? (
                 <Field id={`${ids}-which`} label="Which Item" wide>
@@ -455,6 +509,82 @@ function LineRow({
   );
 }
 
+/** Editing one medicine from a prescription: the same details as the medicine form (issue #16). */
+function MedicineFields({ ids, line, onChange }: { ids: string; line: Extract<SuggestionLine, { key: "medicine" }>; onChange: (patch: Partial<SuggestionLine>) => void }) {
+  const setTime = (i: number, value: string) => onChange({ doseTimes: line.doseTimes.map((t, j) => (j === i ? value : t)) });
+  return (
+    <>
+      <Field id={`${ids}-name`} label="Medicine" wide>
+        <input id={`${ids}-name`} className={fieldClass} value={line.name} maxLength={140} onChange={(e) => onChange({ name: e.target.value })} />
+      </Field>
+      <Field id={`${ids}-dose`} label="Dose">
+        <input id={`${ids}-dose`} className={fieldClass} value={line.dose} maxLength={80} placeholder="1 tablet" onChange={(e) => onChange({ dose: e.target.value })} />
+      </Field>
+      <Field id={`${ids}-often`} label="How often">
+        <select id={`${ids}-often`} className={`${fieldClass} appearance-auto`} value={line.everyDays} onChange={(e) => onChange({ everyDays: Number(e.target.value) })}>
+          {[...new Set([1, 2, 3, 7, line.everyDays])].map((n) => (
+            <option key={n} value={n}>
+              {n === 1 ? "Every day" : n === 7 ? "Once a week" : n === 2 ? "Every other day" : `Every ${n} days`}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <fieldset className="col-span-2 flex flex-col gap-2">
+        <legend className="mb-1.5 text-sm font-semibold">Times</legend>
+        <div className="flex flex-wrap gap-2">
+          {line.doseTimes.map((t, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <input
+                type="time"
+                aria-label={`Time ${i + 1}`}
+                className={`${fieldClass.replace("w-full", "")} h-11 w-40 px-3`}
+                value={t}
+                onChange={(e) => setTime(i, e.target.value)}
+              />
+              {line.doseTimes.length > 1 ? (
+                <button
+                  type="button"
+                  aria-label={`Remove time ${i + 1}`}
+                  onClick={() => onChange({ doseTimes: line.doseTimes.filter((_, j) => j !== i) })}
+                  className="grid size-8 place-items-center rounded-full text-muted hover:bg-sage hover:text-ink"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                  </svg>
+                </button>
+              ) : null}
+            </span>
+          ))}
+          {line.doseTimes.length < DOSE_TIMES_MAX ? (
+            <button type="button" onClick={() => onChange({ doseTimes: [...line.doseTimes, "14:00"] })} className="rounded-full px-3 py-2 text-sm font-semibold text-accent hover:bg-sage">
+              Add a time
+            </button>
+          ) : null}
+        </div>
+      </fieldset>
+      <Field id={`${ids}-start`} label="Starts on">
+        <input id={`${ids}-start`} type="date" className={fieldClass} value={line.startDate} onChange={(e) => onChange({ startDate: e.target.value })} />
+      </Field>
+      <Field id={`${ids}-course`} label="For how many days">
+        <input
+          id={`${ids}-course`}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={365}
+          placeholder="No end"
+          className={fieldClass}
+          value={line.courseDays}
+          onChange={(e) => onChange({ courseDays: e.target.value })}
+        />
+      </Field>
+      <Field id={`${ids}-notes`} label="Notes" wide>
+        <input id={`${ids}-notes`} className={fieldClass} value={line.notes} maxLength={300} onChange={(e) => onChange({ notes: e.target.value })} />
+      </Field>
+    </>
+  );
+}
+
 function Field({ id, label, wide = false, children }: { id: string; label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${wide ? "col-span-2" : ""}`}>
@@ -466,7 +596,8 @@ function Field({ id, label, wide = false, children }: { id: string; label: strin
   );
 }
 
-function Preview({ document: doc }: { document: SuggestionView["document"] }) {
+/** The file beside the lines; taller for prescriptions, so each medicine can be checked against it. */
+function Preview({ document: doc, tall = false }: { document: SuggestionView["document"]; tall?: boolean }) {
   // Keep the first link: each refresh signs a new one, which would reload the photo.
   const [url] = useState(doc?.url ?? null);
   if (!doc || !url) {
@@ -492,7 +623,11 @@ function Preview({ document: doc }: { document: SuggestionView["document"] }) {
       ) : (
         // Signed links from private storage: plain <img>, no image optimiser in between.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className="h-36 w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02] sm:h-56" />
+        <img
+          src={url}
+          alt=""
+          className={`w-full object-top transition-transform duration-300 group-hover:scale-[1.02] ${tall ? "h-72 object-contain sm:h-96" : "h-36 object-cover sm:h-56"}`}
+        />
       )}
     </a>
   );

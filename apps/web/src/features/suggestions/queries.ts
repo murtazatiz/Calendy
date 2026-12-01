@@ -15,6 +15,8 @@ export interface SuggestionView {
   /** What the AI took the file to be, and its language (e.g. "Hindi"). */
   documentKind: DocumentKind | null;
   language: string;
+  /** For a prescription: the patient's name on it. */
+  patientName: string;
   document: { id: string; fileName: string; mimeType: string; url: string | null } | null;
 }
 
@@ -35,7 +37,7 @@ export async function getSuggestions(): Promise<SuggestionView[]> {
   const urlFor = new Map((signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])));
 
   return rows.map((r) => {
-    const proposal = (r.proposal ?? null) as { lines?: unknown; reading?: { seller?: unknown; documentKind?: unknown; language?: unknown } } | null;
+    const proposal = (r.proposal ?? null) as { lines?: unknown; reading?: { seller?: unknown; documentKind?: unknown; language?: unknown; patientName?: unknown } } | null;
     const kind = proposal?.reading?.documentKind;
     return {
       id: r.id,
@@ -48,6 +50,7 @@ export async function getSuggestions(): Promise<SuggestionView[]> {
       seller: typeof proposal?.reading?.seller === "string" ? proposal.reading.seller : "",
       documentKind: DOCUMENT_KINDS.includes(kind as DocumentKind) ? (kind as DocumentKind) : null,
       language: typeof proposal?.reading?.language === "string" ? proposal.reading.language : "",
+      patientName: typeof proposal?.reading?.patientName === "string" ? proposal.reading.patientName : "",
       document: r.documents
         ? { id: r.documents.id, fileName: r.documents.file_name, mimeType: r.documents.mime_type, url: urlFor.get(r.documents.file_path) ?? null }
         : null,
