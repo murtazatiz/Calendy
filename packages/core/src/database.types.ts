@@ -123,14 +123,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "ai_text": string | null,"created_at": string,"created_by": string | null,"file_name": string,"file_path": string,"household_id": string,"id": string,"item_id": string | null,"mime_type": string,"reminder_id": string | null,"size_bytes": number
+                    "ai_text": string | null,"created_at": string,"created_by": string | null,"file_name": string,"file_path": string,"household_id": string,"id": string,"item_id": string | null,"mime_type": string,"reminder_id": string | null,"search": unknown,"size_bytes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_text"?: string | null,"created_at"?: string,"created_by"?: string | null,"file_name": string,"file_path": string,"household_id": string,"id"?: string,"item_id"?: string | null,"mime_type": string,"reminder_id"?: string | null,"size_bytes": number
+                    "ai_text"?: string | null,"created_at"?: string,"created_by"?: string | null,"file_name": string,"file_path": string,"household_id": string,"id"?: string,"item_id"?: string | null,"mime_type": string,"reminder_id"?: string | null,"search"?: never,"size_bytes": number
                   }
                   Update: {
-                    "ai_text"?: string | null,"created_at"?: string,"created_by"?: string | null,"file_name"?: string,"file_path"?: string,"household_id"?: string,"id"?: string,"item_id"?: string | null,"mime_type"?: string,"reminder_id"?: string | null,"size_bytes"?: number
+                    "ai_text"?: string | null,"created_at"?: string,"created_by"?: string | null,"file_name"?: string,"file_path"?: string,"household_id"?: string,"id"?: string,"item_id"?: string | null,"mime_type"?: string,"reminder_id"?: string | null,"search"?: never,"size_bytes"?: number
                   }
                   Relationships: [
                     {
@@ -259,14 +259,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "brand": string | null,"created_at": string,"created_by": string | null,"household_id": string,"id": string,"is_private": boolean,"kind": string,"model": string | null,"name": string,"notes": string | null,"policy_number": string | null,"purchase_date": string | null,"updated_at": string,"warranty_until": string | null
+                    "brand": string | null,"created_at": string,"created_by": string | null,"household_id": string,"id": string,"is_private": boolean,"kind": string,"model": string | null,"name": string,"notes": string | null,"policy_number": string | null,"purchase_date": string | null,"search": unknown,"updated_at": string,"warranty_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand"?: string | null,"created_at"?: string,"created_by"?: string | null,"household_id": string,"id"?: string,"is_private"?: boolean,"kind": string,"model"?: string | null,"name": string,"notes"?: string | null,"policy_number"?: string | null,"purchase_date"?: string | null,"updated_at"?: string,"warranty_until"?: string | null
+                    "brand"?: string | null,"created_at"?: string,"created_by"?: string | null,"household_id": string,"id"?: string,"is_private"?: boolean,"kind": string,"model"?: string | null,"name": string,"notes"?: string | null,"policy_number"?: string | null,"purchase_date"?: string | null,"search"?: never,"updated_at"?: string,"warranty_until"?: string | null
                   }
                   Update: {
-                    "brand"?: string | null,"created_at"?: string,"created_by"?: string | null,"household_id"?: string,"id"?: string,"is_private"?: boolean,"kind"?: string,"model"?: string | null,"name"?: string,"notes"?: string | null,"policy_number"?: string | null,"purchase_date"?: string | null,"updated_at"?: string,"warranty_until"?: string | null
+                    "brand"?: string | null,"created_at"?: string,"created_by"?: string | null,"household_id"?: string,"id"?: string,"is_private"?: boolean,"kind"?: string,"model"?: string | null,"name"?: string,"notes"?: string | null,"policy_number"?: string | null,"purchase_date"?: string | null,"search"?: never,"updated_at"?: string,"warranty_until"?: string | null
                   }
                   Relationships: [
                     {
@@ -371,14 +371,14 @@ isOneToOne: false
                   ]
                 },"reminders": {
                   Row: {
-                    "amount": number | null,"assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"currency": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"item_id": string | null,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string
+                    "amount": number | null,"assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"currency": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"item_id": string | null,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"search": unknown,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: number | null,"assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title": string,"updated_at"?: string
+                    "amount"?: number | null,"assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"search"?: never,"stock"?: number | null,"stock_set_at"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "amount"?: number | null,"assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"stock"?: number | null,"stock_set_at"?: string | null,"title"?: string,"updated_at"?: string
+                    "amount"?: number | null,"assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"search"?: never,"stock"?: number | null,"stock_set_at"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -539,6 +539,11 @@ isOneToOne: false
                            },
 "save_suggestion":
 { Args: { "p_household": string,"p_item": Json,"p_reminders": Json,"p_suggestion": string }; Returns: string
+                           },
+"search_everything":
+{ Args: { "p_household"?: string,"p_mine"?: boolean,"p_terms": (string)[] }; Returns: {
+              "detail": string,"due_date": string,"household_id": string,"id": string,"item_id": string,"kind": string,"rank": number,"reminder_id": string,"snippet": string,"title": string
+            }[]
                            },
 "shared_ai_keys":
 { Args: Record<PropertyKey, never>; Returns: {

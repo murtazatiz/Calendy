@@ -136,3 +136,16 @@ export async function getToday(): Promise<TodayData> {
   }
   return { reminders: data.flatMap((r) => toReminder(r) ?? []), history };
 }
+
+/** One Reminder the signed-in person can see, with its recent history (for links to it, issue #25). */
+export async function getReminder(id: string): Promise<{ reminder: Reminder; history: HistoryEntry[] } | null> {
+  await connection();
+  const supabase = await createClient();
+  const [{ data: row }, { data: historyRows }] = await Promise.all([
+    supabase.from("reminders").select(REMINDER_COLUMNS).eq("id", id).maybeSingle(),
+    supabase.from("current_history").select("id, reminder_id, due_date, due_time, outcome, at, by").eq("reminder_id", id),
+  ]);
+  const reminder = row ? toReminder(row) : null;
+  if (!reminder) return null;
+  return { reminder, history: (historyRows ?? []).flatMap((h) => toHistory(h) ?? []) };
+}

@@ -2,7 +2,7 @@
 
 A life-admin app, as a web app and a native Android app: families sign in and keep track of what they need to do or remember (medicines, bills, appliance servicing, warranties) and of the things they own. AI reads uploaded bills, documents and links and proposes reminders, using each user's own AI key.
 
-**Status: building.** Done: #2 (skeleton) and #29 (homepage and sign-in design). #3 (go live) is underway: the web app is live at https://calendy-eight.vercel.app (D-094); Google sign-in works there (D-095); the Android test build is still to come. On the web, #4 to #13, #15 to #18 and #20 to #24 are built and live (D-098 onwards); next is #25. Per D-102 the whole web app comes first: build the web part of every remaining issue in number order (#4, then #8 to #28; #14 and #19 are Android-only), then bring the Android app up to date, then its test build (#3) and the Play release (#30). Keep each issue open until both apps have it. Story-by-story status: https://claude.ai/artifact/BS9TcQtbuPEYA7WxmDodVv
+**Status: building.** Done: #2 (skeleton) and #29 (homepage and sign-in design). #3 (go live) is underway: the web app is live at https://calendy-eight.vercel.app (D-094); Google sign-in works there (D-095); the Android test build is still to come. On the web, #4 to #13, #15 to #18 and #20 to #25 are built and live (D-098 onwards); next is #26. Per D-102 the whole web app comes first: build the web part of every remaining issue in number order (#4, then #8 to #28; #14 and #19 are Android-only), then bring the Android app up to date, then its test build (#3) and the Play release (#30). Keep each issue open until both apps have it. Story-by-story status: https://claude.ai/artifact/BS9TcQtbuPEYA7WxmDodVv
 
 ## Build tasks
 

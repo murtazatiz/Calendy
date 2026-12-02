@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { TimeZoneSync } from "@/features/alerts/time-zone-sync";
 import { UploadButton } from "@/features/items/upload-button";
+import { SearchButton } from "@/features/search/search-button";
 import { countToReview } from "@/features/suggestions/queries";
 import type { Profile } from "@/lib/person";
 import { Arrow } from "./button";
@@ -28,7 +29,7 @@ export function AppShell({
   profile: Profile;
   /** Only Calendy's Admin sees the Admin view (issue #4). */
   isAdmin?: boolean;
-  current: (typeof VIEWS)[number]["href"] | "/settings" | "/review";
+  current: (typeof VIEWS)[number]["href"] | "/settings" | "/review" | "/reminder";
   children: ReactNode;
 }) {
   return (
@@ -53,6 +54,7 @@ export function AppShell({
           })}
         </nav>
         <div className="flex items-center gap-2">
+          <SearchButton />
           <UploadButton />
           <Link
             href="/settings"
