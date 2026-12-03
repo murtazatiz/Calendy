@@ -1,7 +1,7 @@
 import "server-only";
 import { checkDraft, type ReminderDraft, resolveOccurrence, type SnoozeChoice, snoozeUntil } from "@calendy/core";
 import type { createClient } from "@/lib/supabase/server";
-import { REMINDER_COLUMNS, toHistory, toReminder } from "./queries";
+import { REMINDER_COLUMNS, REMINDERS, toHistory, toReminder } from "./queries";
 
 // Reminder work shared by the app's actions and the notification buttons (issue #13).
 // Each runs as the signed-in person, so the database's access rules apply.
@@ -22,7 +22,7 @@ export async function resolveOccurrenceAs(
   oneOff: ReminderDraft | null = null,
   time: string | null = null,
 ): Promise<Result> {
-  const { data: row, error } = await supabase.from("reminders").select(REMINDER_COLUMNS).eq("id", reminderId).maybeSingle();
+  const { data: row, error } = await supabase.from(REMINDERS).select(REMINDER_COLUMNS).eq("id", reminderId).maybeSingle();
   if (error) return TRY_AGAIN;
   const reminder = row && toReminder(row);
   if (!reminder || !reminder.repeat || !reminder.dueDate) return GONE;

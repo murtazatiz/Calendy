@@ -2,7 +2,7 @@
 
 import {
   ALL_HOUSEHOLDS,
-  category,
+  categoryLabel,
   coloursFor,
   describeRepeat,
   deviceTimeZone,
@@ -273,7 +273,7 @@ export function ReminderTile({
   const done = status.state === "done";
   const meta = [
     householdName,
-    category(r.category).label,
+    categoryLabel(r),
     r.amount !== null ? formatAmount(r.amount, r.currency ?? "INR") : null,
     r.dose,
     r.category === "medicine" ? null : r.repeat ? describeRepeat(r.repeat) : null,

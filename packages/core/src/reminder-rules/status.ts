@@ -3,11 +3,14 @@
 // D-060 and D-072 (Today's groups). Dates are calendar dates ("2026-12-07") and times are
 // wall-clock times ("17:30"), read in the viewer's time zone (D-026).
 
-import { category, type CategoryId } from "./categories";
+import { type AlertOffset, type CategoryId, type WhenNotDone, whenNotDoneOf } from "./categories";
 import { localDateIn } from "./today";
 
 export interface ReminderFacts {
   category: CategoryId;
+  /** The rules in force when they aren't the built-in Category's (issue #26): see RuleFacts. */
+  whenNotDone?: WhenNotDone | null;
+  alerts?: AlertOffset[] | null;
   important: boolean;
   /** "YYYY-MM-DD", or null for a to-do with no date. */
   dueDate: string | null;
@@ -59,7 +62,7 @@ export function reminderStatus(r: ReminderFacts, now: Date, timeZone: string): R
     return { state: "undated", tone: "neutral", text: "No date", group: "anytime", daysLate: 0 };
   }
 
-  const { whenNotDone } = category(r.category);
+  const whenNotDone = whenNotDoneOf(r);
   const late: Tone = r.important ? "red" : "amber";
   const diff = daysBetween(r.dueDate, today);
 

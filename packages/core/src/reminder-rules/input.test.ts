@@ -38,6 +38,9 @@ describe("Checking a Reminder before saving", () => {
         repeat_until: null,
         amount: null,
         currency: null,
+        custom_category_id: null,
+        alert_offsets: null,
+        when_not_done: null,
       },
     });
   });

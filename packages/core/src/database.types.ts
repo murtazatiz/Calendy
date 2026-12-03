@@ -93,6 +93,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "reminders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "alert_log_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders_with_rules"
+      referencedColumns: ["id"]
     }
                   ]
                 },"alert_snoozes": {
@@ -118,6 +124,38 @@ isOneToOne: false
       columns: ["reminder_id"]
 isOneToOne: false
       referencedRelation: "reminders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "alert_snoozes_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders_with_rules"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"categories": {
+                  Row: {
+                    "alert_offsets": NonNullable<Json>,"created_at": string,"created_by": string | null,"household_id": string,"id": string,"important": boolean,"name": string,"updated_at": string,"when_not_done": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alert_offsets"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"household_id": string,"id"?: string,"important"?: boolean,"name": string,"updated_at"?: string,"when_not_done": string
+                  }
+                  Update: {
+                    "alert_offsets"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"name"?: string,"updated_at"?: string,"when_not_done"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "categories_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "categories_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
       referencedColumns: ["id"]
     }
                   ]
@@ -156,6 +194,12 @@ isOneToOne: false
       columns: ["reminder_id"]
 isOneToOne: false
       referencedRelation: "reminders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders_with_rules"
       referencedColumns: ["id"]
     }
                   ]
@@ -367,18 +411,24 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "reminders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminder_history_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders_with_rules"
+      referencedColumns: ["id"]
     }
                   ]
                 },"reminders": {
                   Row: {
-                    "amount": number | null,"assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"currency": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"item_id": string | null,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"search": unknown,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string
+                    "alert_offsets": Json | null,"amount": number | null,"assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"currency": string | null,"custom_category_id": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"item_id": string | null,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"search": unknown,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string,"when_not_done": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: number | null,"assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"search"?: never,"stock"?: number | null,"stock_set_at"?: string | null,"title": string,"updated_at"?: string
+                    "alert_offsets"?: Json | null,"amount"?: number | null,"assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"custom_category_id"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id": string,"id"?: string,"important": boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"search"?: never,"stock"?: number | null,"stock_set_at"?: string | null,"title": string,"updated_at"?: string,"when_not_done"?: string | null
                   }
                   Update: {
-                    "amount"?: number | null,"assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"search"?: never,"stock"?: number | null,"stock_set_at"?: string | null,"title"?: string,"updated_at"?: string
+                    "alert_offsets"?: Json | null,"amount"?: number | null,"assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"custom_category_id"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"dose"?: string | null,"dose_times"?: (string)[] | null,"due_date"?: string | null,"due_time"?: string | null,"first_dose_after"?: string | null,"household_id"?: string,"id"?: string,"important"?: boolean,"is_private"?: boolean,"item_id"?: string | null,"notes"?: string | null,"repeat_anchor"?: string | null,"repeat_every"?: number | null,"repeat_kind"?: string | null,"repeat_unit"?: string | null,"repeat_until"?: string | null,"search"?: never,"stock"?: number | null,"stock_set_at"?: string | null,"title"?: string,"updated_at"?: string,"when_not_done"?: string | null
                   }
                   Relationships: [
                     {
@@ -392,6 +442,12 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_custom_category_id_fkey"
+      columns: ["custom_category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "reminders_done_by_fkey"
@@ -466,6 +522,56 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "reminders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminder_history_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders_with_rules"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reminders_with_rules": {
+                  Row: {
+                    "alert_offsets": Json | null,"amount": number | null,"assignee_id": string | null,"category": string,"category_name": string | null,"created_at": string,"created_by": string | null,"currency": string | null,"custom_category_id": string | null,"done_at": string | null,"done_by": string | null,"dose": string | null,"dose_times": (string)[] | null,"due_date": string | null,"due_time": string | null,"first_dose_after": string | null,"household_id": string,"id": string,"important": boolean,"is_private": boolean,"item_id": string | null,"notes": string | null,"repeat_anchor": string | null,"repeat_every": number | null,"repeat_kind": string | null,"repeat_unit": string | null,"repeat_until": string | null,"rule_alerts": Json | null,"rule_when_not_done": string | null,"search": unknown,"stock": number | null,"stock_set_at": string | null,"title": string,"updated_at": string,"when_not_done": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "reminders_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_custom_category_id_fkey"
+      columns: ["custom_category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_done_by_fkey"
+      columns: ["done_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_household_id_fkey"
+      columns: ["household_id"]
+isOneToOne: false
+      referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id"]
     }
                   ]
                 }
@@ -479,6 +585,9 @@ isOneToOne: false
                            },
 "approve_suggestion":
 { Args: { "p_item"?: string,"p_reminder"?: string,"p_suggestion": string }; Returns: undefined
+                           },
+"category_uses":
+{ Args: { "p_category": string }; Returns: number
                            },
 "create_household":
 { Args: { "household_name": string }; Returns: string
@@ -524,6 +633,9 @@ isOneToOne: false
                            },
 "redeem_invite":
 { Args: { "token": string }; Returns: string
+                           },
+"remove_category":
+{ Args: { "p_category": string,"p_move_to"?: string,"p_move_to_custom"?: string }; Returns: number
                            },
 "request_household_member":
 { Args: { "target": string,"who": string }; Returns: string

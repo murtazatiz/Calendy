@@ -1,6 +1,6 @@
 import "server-only";
 import { type HistoryEntry, isItemKind, type ItemKind } from "@calendy/core";
-import { REMINDER_COLUMNS, type Reminder, toHistory, toReminder } from "@/features/reminders/queries";
+import { REMINDER_COLUMNS, REMINDERS, type Reminder, toHistory, toReminder } from "@/features/reminders/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export interface Item {
@@ -71,7 +71,7 @@ export async function getItems(): Promise<ItemSummary[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("items")
-    .select(`${ITEM_COLUMNS}, documents(count), reminders(${REMINDER_COLUMNS})`)
+    .select(`${ITEM_COLUMNS}, documents(count), reminders:reminders_with_rules(${REMINDER_COLUMNS})`)
     .order("name");
   if (error) throw error;
   return data.map((row) => ({
@@ -96,7 +96,7 @@ export async function getItem(id: string): Promise<ItemPage | null> {
   if (!row) return null;
   const [{ data: docs }, { data: reminderRows }] = await Promise.all([
     supabase.from("documents").select("id, file_name, mime_type, size_bytes, created_at, created_by").eq("item_id", id).order("created_at", { ascending: false }),
-    supabase.from("reminders").select(REMINDER_COLUMNS).eq("item_id", id).order("due_date"),
+    supabase.from(REMINDERS).select(REMINDER_COLUMNS).eq("item_id", id).order("due_date"),
   ]);
   const reminders = (reminderRows ?? []).flatMap((r) => toReminder(r) ?? []);
   const { data: historyRows } = reminders.length

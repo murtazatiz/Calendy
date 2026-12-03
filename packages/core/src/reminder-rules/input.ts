@@ -2,7 +2,8 @@
 // before it goes to the database (which checks it again).
 
 import { amountCurrency, parseAmount } from "../formats";
-import { category, isCategory, type CategoryId } from "./categories";
+import { type AlertOffset, category, isCategory, type CategoryId } from "./categories";
+import { type ChosenWhenNotDone, cleanAlerts, isChosenWhenNotDone } from "./custom-categories";
 import { addDays, defaultRepeatKind, isRepeatKind, isRepeatUnit, REPEAT_EVERY_MAX, type RepeatKind, type RepeatUnit } from "./repeats";
 
 export const TITLE_MAX = 140;
@@ -41,6 +42,12 @@ export interface ReminderDraft {
   amount?: string;
   /** Its currency, e.g. "INR" (D-026: rupees unless said otherwise). */
   currency?: string;
+  /** One of the Household's own Categories (issue #26); `category` is then To-do underneath. */
+  customCategoryId?: string | null;
+  /** Changed for just this Reminder (D-028): its Alert times, or null for its Category's. */
+  alertsOverride?: AlertOffset[] | null;
+  /** Changed for just this Reminder (D-028): what happens when it isn't done, or null. */
+  whenNotDoneOverride?: string | null;
 }
 
 export interface CleanReminder {
@@ -64,6 +71,9 @@ export interface CleanReminder {
   item_id?: string | null;
   amount?: number | null;
   currency?: string | null;
+  custom_category_id?: string | null;
+  alert_offsets?: AlertOffset[] | null;
+  when_not_done?: ChosenWhenNotDone | null;
 }
 
 export const DOSE_TIMES_MAX = 6;
@@ -141,6 +151,10 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
   const amountTyped = takesAmount(draft.category) ? (draft.amount ?? "").trim() : "";
   const amount = amountTyped ? parseAmount(amountTyped) : null;
   if (amountTyped && amount === null) return { ok: false, field: "amount", message: "That amount doesn’t look right. Type just the number, like 2340.50." };
+  // Medicines keep their own rules: an Alert at each dose, and Missed, never carried over (D-031).
+  const alertsOverride = medicine || draft.alertsOverride == null ? null : cleanAlerts(draft.alertsOverride);
+  if (!medicine && draft.alertsOverride != null && !alertsOverride) return { ok: false, field: "alertsOverride", message: "Pick up to 5 Alert times." };
+  const whenNotDone = !medicine && isChosenWhenNotDone(draft.whenNotDoneOverride) ? draft.whenNotDoneOverride : null;
   if (!draft.householdId) return { ok: false, field: "householdId", message: "Pick a Household." };
   if (!draft.assigneeId) return { ok: false, field: "assigneeId", message: "Pick who it’s for." };
 
@@ -167,6 +181,9 @@ export function checkDraft(draft: ReminderDraft): DraftCheck {
       ...(draft.itemId ? { item_id: draft.itemId } : {}),
       amount,
       currency: amount === null ? null : amountCurrency(amountTyped, draft.currency),
+      custom_category_id: !medicine && draft.customCategoryId ? draft.customCategoryId : null,
+      alert_offsets: alertsOverride,
+      when_not_done: whenNotDone,
     },
   };
 }

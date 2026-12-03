@@ -1,5 +1,5 @@
 import "server-only";
-import { type CategoryId, type HistoryEntry, isCategory, isOutcome, isRepeatKind, isRepeatUnit, type Repeat } from "@calendy/core";
+import { type AlertOffset, type CategoryId, type ChosenWhenNotDone, cleanAlerts, type HistoryEntry, isCategory, isChosenWhenNotDone, isOutcome, isRepeatKind, isRepeatUnit, type Repeat } from "@calendy/core";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,10 +30,22 @@ export interface Reminder {
   /** What a Bill or Renewal costs (issue #22). */
   amount: number | null;
   currency: string | null;
+  /** One of the Household's own Categories (issue #26), and its name. */
+  customCategoryId: string | null;
+  categoryName: string | null;
+  /** The rules in force when they aren't the built-in Category's: its own change, else its Category's. */
+  whenNotDone: ChosenWhenNotDone | null;
+  alerts: AlertOffset[] | null;
+  /** What was changed on just this Reminder (D-028), for its form. */
+  whenNotDoneOverride: ChosenWhenNotDone | null;
+  alertsOverride: AlertOffset[] | null;
 }
 
 export const REMINDER_COLUMNS =
-  "id, household_id, created_by, assignee_id, is_private, title, notes, category, important, due_date, due_time, done_at, done_by, repeat_kind, repeat_every, repeat_unit, repeat_anchor, dose, dose_times, stock, stock_set_at, repeat_until, first_dose_after, amount, currency";
+  "id, household_id, created_by, assignee_id, is_private, title, notes, category, important, due_date, due_time, done_at, done_by, repeat_kind, repeat_every, repeat_unit, repeat_anchor, dose, dose_times, stock, stock_set_at, repeat_until, first_dose_after, amount, currency, custom_category_id, alert_offsets, when_not_done, rule_when_not_done, rule_alerts, category_name";
+
+/** Reminders with the rules in force worked out (supabase/migrations: reminders_with_rules). */
+export const REMINDERS = "reminders_with_rules";
 
 type Row = {
   id: string;
@@ -61,6 +73,12 @@ type Row = {
   first_dose_after: string | null;
   amount: number | null;
   currency: string | null;
+  custom_category_id: string | null;
+  alert_offsets: unknown;
+  when_not_done: string | null;
+  rule_when_not_done: string | null;
+  rule_alerts: unknown;
+  category_name: string | null;
 };
 
 export function toReminder(r: Row): Reminder | null {
@@ -93,6 +111,12 @@ export function toReminder(r: Row): Reminder | null {
     firstDoseAfter: r.first_dose_after,
     amount: r.amount === null ? null : Number(r.amount),
     currency: r.currency,
+    customCategoryId: r.custom_category_id,
+    categoryName: r.category_name,
+    whenNotDone: isChosenWhenNotDone(r.rule_when_not_done) ? r.rule_when_not_done : null,
+    alerts: r.rule_alerts == null ? null : cleanAlerts(r.rule_alerts),
+    whenNotDoneOverride: isChosenWhenNotDone(r.when_not_done) ? r.when_not_done : null,
+    alertsOverride: r.alert_offsets == null ? null : cleanAlerts(r.alert_offsets),
   };
 }
 
@@ -124,7 +148,7 @@ export async function getToday(): Promise<TodayData> {
   const since = new Date(Date.now() - 8 * 86_400_000).toISOString();
   const supabase = await createClient();
   const [{ data, error }, { data: historyRows, error: historyError }] = await Promise.all([
-    supabase.from("reminders").select(REMINDER_COLUMNS).or(`done_at.is.null,done_at.gte."${since}"`).order("created_at"),
+    supabase.from(REMINDERS).select(REMINDER_COLUMNS).or(`done_at.is.null,done_at.gte."${since}"`).order("created_at"),
     supabase.from("current_history").select("id, reminder_id, due_date, due_time, outcome, at, by"),
   ]);
   if (error) throw error;
@@ -142,7 +166,7 @@ export async function getReminder(id: string): Promise<{ reminder: Reminder; his
   await connection();
   const supabase = await createClient();
   const [{ data: row }, { data: historyRows }] = await Promise.all([
-    supabase.from("reminders").select(REMINDER_COLUMNS).eq("id", id).maybeSingle(),
+    supabase.from(REMINDERS).select(REMINDER_COLUMNS).eq("id", id).maybeSingle(),
     supabase.from("current_history").select("id, reminder_id, due_date, due_time, outcome, at, by").eq("reminder_id", id),
   ]);
   const reminder = row ? toReminder(row) : null;

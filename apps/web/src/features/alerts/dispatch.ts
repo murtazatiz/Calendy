@@ -13,7 +13,7 @@ import {
   summaryTime,
 } from "@calendy/core";
 import webPush from "web-push";
-import { REMINDER_COLUMNS, toHistory, toReminder } from "@/features/reminders/queries";
+import { REMINDER_COLUMNS, REMINDERS, toHistory, toReminder } from "@/features/reminders/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // The Alert sender (issue #13, ADR 0003, D-106). Every minute it works out which Alerts fell
@@ -60,7 +60,7 @@ export async function sendDueAlerts(now: Date, sender: Sender, only?: string): P
   // Reminders whose Alerts could be due, or that belong in a Morning summary: repeats, and
   // one-offs not done that are due within the next month or are already late.
   let query = db
-    .from("reminders")
+    .from(REMINDERS)
     .select(REMINDER_COLUMNS)
     .not("due_date", "is", null)
     .or(`repeat_kind.not.is.null,and(done_at.is.null,due_date.lte.${addDays(day, 32)})`);

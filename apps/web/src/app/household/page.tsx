@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { PersonBadge } from "@/components/person-badge";
+import { CategoryManager } from "@/features/categories/category-manager";
 import { AskToJoinForm } from "@/features/households/ask-to-join-form";
 import { CreateHouseholdForm } from "@/features/households/create-household-form";
 import { LabelEditor } from "@/features/households/label-editor";
@@ -126,6 +127,8 @@ async function HouseholdCard({
       <div className="mt-6">
         <AskToJoinForm householdId={household.id} householdName={household.name} />
       </div>
+
+      <CategoryManager householdId={household.id} householdName={household.name} categories={household.categories} />
     </section>
   );
 }

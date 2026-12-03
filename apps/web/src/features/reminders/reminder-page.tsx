@@ -1,6 +1,6 @@
 "use client";
 
-import { category, describeRepeat, formatAmount, formatTime, shortDate } from "@calendy/core";
+import { categoryLabel, describeRepeat, formatAmount, formatTime, shortDate } from "@calendy/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,7 +19,7 @@ export function ReminderPage({ reminder, history, households, personId }: { remi
   const household = households.find((h) => h.id === reminder.householdId);
   const when = reminder.dueDate ? `${shortDate(reminder.dueDate)}${reminder.dueTime ? `, ${formatTime(reminder.dueTime.slice(0, 5))}` : ""}` : "No date";
   const details = [
-    category(reminder.category).label,
+    categoryLabel(reminder),
     when,
     reminder.repeat ? describeRepeat(reminder.repeat) : null,
     reminder.amount !== null ? formatAmount(reminder.amount, reminder.currency ?? "INR") : null,

@@ -11,7 +11,7 @@ Anything the user needs to do or remember, such as taking a medicine, paying a b
 _Avoid_: Task, to-do, chore, event
 
 **Category**:
-The kind of **Reminder** (e.g. Bill, Medicine, Chore). It sets the Reminder's default **Alerts** and whether, when not done, it will **Carry over**, become **Overdue** or be **Passed**.
+The kind of **Reminder** (e.g. Bill, Medicine, Chore). It sets the Reminder's default **Alerts** and whether, when not done, it will **Carry over**, become **Overdue** or be **Passed**. Besides the built-in ones, a **Household** can add its own (a custom Category), and one Reminder can change its own Alerts and what happens when it isn't done.
 _Avoid_: Type, tag, label
 
 **Important**:

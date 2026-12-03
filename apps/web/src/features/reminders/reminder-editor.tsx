@@ -1,8 +1,18 @@
 "use client";
 
 import {
+  ALERT_CHOICES,
+  type AlertOffset,
   CATEGORIES,
+  CATEGORY_ALERTS,
   category,
+  type ChosenWhenNotDone,
+  CUSTOM_BASE,
+  type CustomCategory,
+  describeAlerts,
+  isCategory,
+  offsetKey,
+  WHEN_NOT_DONE_CHOICES,
   type CategoryId,
   checkDraft,
   daysBetween,
@@ -92,6 +102,9 @@ function draftFrom(reminder: Reminder, occurrence: Occurrence<Reminder> | null):
       : "",
     amount: amountText(reminder.amount),
     currency: reminder.currency ?? "INR",
+    customCategoryId: reminder.customCategoryId,
+    alertsOverride: reminder.alertsOverride,
+    whenNotDoneOverride: reminder.whenNotDoneOverride,
   };
 }
 
@@ -150,7 +163,9 @@ export function ReminderEditor({
   const [kindSet, setKindSet] = useState(reminder !== null);
   // Important follows the Category's default until the person sets it themselves (D-047).
   const [importantSet, setImportantSet] = useState(
-    () => reminder !== null && reminder.important !== category(reminder.category).important,
+    () =>
+      reminder !== null &&
+      reminder.important !== (households.flatMap((h) => h.categories).find((c) => c.id === reminder.customCategoryId)?.important ?? category(reminder.category).important),
   );
   const [problem, setProblem] = useState<{ message: string; field?: keyof ReminderDraft } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -168,10 +183,21 @@ export function ReminderEditor({
   function pickCategory(id: CategoryId) {
     update({
       category: id,
+      customCategoryId: null,
       ...(importantSet ? {} : { important: category(id).important }),
       ...(kindSet ? {} : { repeatKind: defaultRepeatKind(id) }),
       // A new medicine starts as a daily repeat from today (issue #16).
       ...(id === "medicine" && !reminder ? { repeats: true, repeatEvery: 1, repeatUnit: "day", dueDate: draft.dueDate || today } : {}),
+    });
+  }
+
+  /** One of the Household's own Categories (issue #26): To-do underneath, with its own defaults. */
+  function pickCustom(c: CustomCategory) {
+    update({
+      category: CUSTOM_BASE,
+      customCategoryId: c.id,
+      ...(importantSet ? {} : { important: c.important }),
+      ...(kindSet ? {} : { repeatKind: defaultRepeatKind(CUSTOM_BASE) }),
     });
   }
 
@@ -223,7 +249,9 @@ export function ReminderEditor({
   function pickHousehold(id: string) {
     const next = households.find((h) => h.id === id);
     const stillThere = next?.members.some((m) => m.id === draft.assigneeId);
-    update({ householdId: id, assigneeId: stillThere ? draft.assigneeId : personId });
+    // Each Household has its own Categories: one from the old Household doesn't come along.
+    const keepsCategory = next?.categories.some((c) => c.id === draft.customCategoryId);
+    update({ householdId: id, assigneeId: stillThere ? draft.assigneeId : personId, ...(keepsCategory ? {} : { customCategoryId: null }) });
   }
 
   const today = isoDate(localDateIn(new Date(), deviceTimeZone()));
@@ -263,7 +291,14 @@ export function ReminderEditor({
       }
       const v = checked.value;
       const status = reminderStatus(
-        { category: v.category, important: v.important, dueDate: v.due_date, dueTime: v.due_time, doneAt: reminder?.doneAt ?? null },
+        {
+          category: v.category,
+          important: v.important,
+          whenNotDone: v.when_not_done ?? household?.categories.find((c) => c.id === v.custom_category_id)?.whenNotDone ?? null,
+          dueDate: v.due_date,
+          dueTime: v.due_time,
+          doneAt: reminder?.doneAt ?? null,
+        },
         new Date(),
         deviceTimeZone(),
       );
@@ -370,12 +405,27 @@ export function ReminderEditor({
                   type="radio"
                   name="category"
                   value={c.id}
-                  checked={draft.category === c.id}
+                  checked={draft.category === c.id && !draft.customCategoryId}
                   onChange={() => pickCategory(c.id)}
                   className="peer sr-only"
                 />
                 <span className="inline-block rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-semibold transition-colors peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent hover:bg-sage peer-checked:hover:bg-accent">
                   {c.label}
+                </span>
+              </label>
+            ))}
+            {household.categories.map((c) => (
+              <label key={c.id} className="cursor-pointer">
+                <input
+                  type="radio"
+                  name="category"
+                  value={`custom:${c.id}`}
+                  checked={draft.customCategoryId === c.id}
+                  onChange={() => pickCustom(c)}
+                  className="peer sr-only"
+                />
+                <span className="inline-block rounded-full border border-dashed border-line-strong px-3.5 py-1.5 text-sm font-semibold transition-colors peer-checked:border-solid peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent hover:bg-sage peer-checked:hover:bg-accent">
+                  {c.name}
                 </span>
               </label>
             ))}
@@ -547,6 +597,8 @@ export function ReminderEditor({
             update({ important });
           }}
         />
+
+        {medicine ? null : <RulesFields draft={draft} customCategory={household.categories.find((c) => c.id === draft.customCategoryId)} update={update} />}
 
         {households.length > 1 ? (
           <Select id={`${ids}-householdId`} label="Household" value={draft.householdId} onChange={pickHousehold}>
@@ -818,6 +870,97 @@ function Quick({ active, onClick, children }: { active: boolean; onClick: () => 
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * A Reminder's Alerts and what happens when it isn't done: its Category's, unless changed for
+ * just this Reminder (D-028, issue #26). Medicines keep their own rules and don't show this.
+ */
+function RulesFields({
+  draft,
+  customCategory,
+  update,
+}: {
+  draft: ReminderDraft;
+  customCategory: CustomCategory | undefined;
+  update: (patch: Partial<ReminderDraft>) => void;
+}) {
+  const ids = useId();
+  const builtIn: CategoryId = isCategory(draft.category) ? draft.category : "todo";
+  const categoryName = customCategory?.name ?? category(builtIn).label;
+  const categoryAlerts: AlertOffset[] = customCategory?.alerts ?? CATEGORY_ALERTS[builtIn];
+  const categoryRule = (customCategory?.whenNotDone ?? category(builtIn).whenNotDone) as ChosenWhenNotDone;
+  const alerts = draft.alertsOverride ?? categoryAlerts;
+  const rule = (draft.whenNotDoneOverride as ChosenWhenNotDone | null | undefined) ?? categoryRule;
+  const ruleLabel = WHEN_NOT_DONE_CHOICES.find((c) => c.id === rule)?.label ?? "";
+  const changed = draft.alertsOverride != null || draft.whenNotDoneOverride != null;
+  const keys = new Set(alerts.map(offsetKey));
+
+  return (
+    <details className="group rounded-xl border border-line px-4 py-3" open={changed || undefined}>
+      <summary className="cursor-pointer list-none text-[15px]">
+        <span className="flex items-center justify-between gap-3">
+          <span className="font-semibold">Alerts and if it isn’t done</span>
+          <span className="text-sm font-semibold text-accent group-open:hidden">Change</span>
+        </span>
+        <span className="mt-0.5 block text-sm text-muted">
+          {describeAlerts(alerts)} · {ruleLabel}
+          {changed ? " · changed for this Reminder" : ` · as for ${categoryName}`}
+        </span>
+      </summary>
+      <div className="mt-4 flex flex-col gap-4">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-semibold">Alerts</legend>
+          <div className="flex flex-wrap gap-2">
+            {ALERT_CHOICES.map((c) => (
+              <label key={c.key} className="cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={keys.has(c.key)}
+                  onChange={(e) => {
+                    const next = e.target.checked ? [...alerts, c.offset] : alerts.filter((o) => offsetKey(o) !== c.key);
+                    update({ alertsOverride: ALERT_CHOICES.filter((x) => next.some((o) => offsetKey(o) === x.key)).map((x) => x.offset) });
+                  }}
+                  className="peer sr-only"
+                />
+                <span className="inline-block rounded-full border border-line-strong px-3 py-1 text-sm font-semibold transition-colors peer-checked:border-accent peer-checked:bg-sage peer-checked:text-accent peer-focus-visible:outline-3 peer-focus-visible:outline-accent hover:bg-sage">
+                  {c.label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1 text-sm font-semibold">If it isn’t done</legend>
+          {WHEN_NOT_DONE_CHOICES.map((c) => (
+            <label key={c.id} htmlFor={`${ids}-${c.id}`} className="flex items-start gap-2.5 text-[15px]">
+              <input
+                id={`${ids}-${c.id}`}
+                type="radio"
+                name={`${ids}-rule`}
+                checked={rule === c.id}
+                onChange={() => update({ whenNotDoneOverride: c.id })}
+                className="mt-1 size-4 accent-(--accent)"
+              />
+              <span>
+                <span className="font-semibold">{c.label}</span>
+                <span className="block text-sm text-muted">{c.hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {changed ? (
+          <button
+            type="button"
+            onClick={() => update({ alertsOverride: null, whenNotDoneOverride: null })}
+            className="self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
+          >
+            Use {categoryName}’s Alerts and rule again
+          </button>
+        ) : null}
+      </div>
+    </details>
   );
 }
 

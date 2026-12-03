@@ -4,7 +4,7 @@
 // A repeating Reminder keeps its rule, the date its Fixed repeat counts from (the anchor) and
 // its earliest unresolved occurrence (dueDate). Resolved occurrences live in its history.
 
-import { category, type CategoryId } from "./categories";
+import { type CategoryId, type RuleFacts, whenNotDoneOf } from "./categories";
 import { daysBetween, isoDate, type ReminderFacts, reminderStatus } from "./status";
 import { localDateIn } from "./today";
 
@@ -226,16 +226,16 @@ function nextUnresolvedAfter(r: SeriesFacts, resolved: Set<string>, after: strin
  * unpaid bills all stay Overdue (D-030); a to-do only carries over until its next occurrence
  * is due; a past dose is Missed and never carries over (D-031); a past appointment Passes.
  */
-function splitPast(cat: CategoryId, past: Slot[], todayDate: string): { shown: Slot[]; lapsed: Slot[] } {
+function splitPast(r: RuleFacts, past: Slot[], todayDate: string): { shown: Slot[]; lapsed: Slot[] } {
   if (past.length === 0) return { shown: [], lapsed: [] };
-  const rule = category(cat).whenNotDone;
+  const rule = whenNotDoneOf(r);
   if (rule === "overdue") return { shown: past, lapsed: [] };
   if (rule === "carry") return { shown: past.slice(-1), lapsed: past.slice(0, -1) };
   // Medicines and appointments: only today's can still happen.
   return { shown: past.filter((s) => s.date === todayDate), lapsed: past.filter((s) => s.date !== todayDate) };
 }
 
-const lapseOutcome = (cat: CategoryId): Outcome => (category(cat).whenNotDone === "pass" ? "passed" : "missed");
+const lapseOutcome = (r: RuleFacts): Outcome => (whenNotDoneOf(r) === "pass" ? "passed" : "missed");
 
 function itemKey(r: SeriesFacts, date: string, time: string | null): string {
   return doseTimesOf(r) && time ? `${r.id}:${date}:${time}` : `${r.id}:${date}`;
@@ -252,7 +252,7 @@ export function occurrencesToShow<T extends SeriesFacts>(
   timeZone: string,
   doneDays = 1,
 ): Occurrence<T>[] {
-  const base = { category: r.category, important: r.important, title: r.title, reminder: r };
+  const base = { category: r.category, important: r.important, whenNotDone: r.whenNotDone, alerts: r.alerts, title: r.title, reminder: r };
   if (!r.repeat || !r.dueDate) {
     return [{ ...base, key: r.id, dueDate: r.dueDate, dueTime: r.dueTime, doneAt: r.doneAt, historyId: null }];
   }
@@ -274,7 +274,7 @@ export function occurrencesToShow<T extends SeriesFacts>(
     }));
 
   const resolved = resolvedSlots(r, history);
-  const { shown } = splitPast(r.category, unresolvedUntil(r, resolved, todayDate), todayDate);
+  const { shown } = splitPast(r, unresolvedUntil(r, resolved, todayDate), todayDate);
   const slots = shown.length ? shown : nextUnresolvedAfter(r, resolved, todayDate);
   for (const s of slots) {
     items.push({ ...base, key: itemKey(r, s.date, s.time), dueDate: s.date, dueTime: s.time ?? r.dueTime, doneAt: null, historyId: null });
@@ -285,8 +285,8 @@ export function occurrencesToShow<T extends SeriesFacts>(
 /** Occurrences that have lapsed (Missed or Passed) but aren't recorded yet; history shows them too. */
 export function unrecordedLapses(r: SeriesFacts, history: readonly HistoryEntry[], now: Date, timeZone: string) {
   const todayDate = today(now, timeZone);
-  const { lapsed } = splitPast(r.category, unresolvedUntil(r, resolvedSlots(r, history), todayDate), todayDate);
-  return lapsed.map((s) => ({ dueDate: s.date, dueTime: s.time ?? r.dueTime, outcome: lapseOutcome(r.category) }));
+  const { lapsed } = splitPast(r, unresolvedUntil(r, resolvedSlots(r, history), todayDate), todayDate);
+  return lapsed.map((s) => ({ dueDate: s.date, dueTime: s.time ?? r.dueTime, outcome: lapseOutcome(r) }));
 }
 
 export interface ResolvePlan {
@@ -316,9 +316,9 @@ export function resolveOccurrence(
   const dose = doses ? (hhmm(time) ?? doses[0]) : null;
   const resolved = resolvedSlots(r, history);
   const lapsed =
-    category(r.category).whenNotDone === "overdue" ? [] : unresolvedUntil(r, resolved, todayDate).filter((s) => s.date < occurrence);
+    whenNotDoneOf(r) === "overdue" ? [] : unresolvedUntil(r, resolved, todayDate).filter((s) => s.date < occurrence);
   const entries = [
-    ...lapsed.map((s) => ({ dueDate: s.date, dueTime: s.time ?? r.dueTime, outcome: lapseOutcome(r.category) })),
+    ...lapsed.map((s) => ({ dueDate: s.date, dueTime: s.time ?? r.dueTime, outcome: lapseOutcome(r) })),
     { dueDate: occurrence, dueTime: dose ?? r.dueTime, outcome },
   ];
   for (const e of entries) resolved.add(doses ? slotKey(e.dueDate, hhmm(e.dueTime)) : e.dueDate);

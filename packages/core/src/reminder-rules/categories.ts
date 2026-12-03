@@ -26,3 +26,42 @@ export function category(id: CategoryId) {
   if (!found) throw new Error(`Unknown Category: ${id}`);
   return found;
 }
+
+/** When an Alert goes off, relative to the due date (D-040): a number of days before, or hours before. */
+export type AlertOffset = { kind: "days"; days: number } | { kind: "hours"; hours: number };
+
+/** Each built-in Category's Alerts (D-040). */
+export const CATEGORY_ALERTS: Record<CategoryId, AlertOffset[]> = {
+  medicine: [{ kind: "days", days: 0 }],
+  bill: [{ kind: "days", days: 3 }, { kind: "days", days: 0 }],
+  appointment: [{ kind: "days", days: 1 }, { kind: "hours", hours: 1 }],
+  servicing: [{ kind: "days", days: 7 }, { kind: "days", days: 0 }],
+  warranty: [{ kind: "days", days: 30 }, { kind: "days", days: 7 }],
+  renewal: [{ kind: "days", days: 30 }, { kind: "days", days: 7 }, { kind: "days", days: 1 }],
+  chore: [{ kind: "days", days: 0 }],
+  todo: [{ kind: "days", days: 0 }],
+};
+
+/**
+ * What a Reminder's rules come from (issue #26): its Category, which may be one of the
+ * Household's own (with its own Alerts and "when not done"), and anything changed on just this
+ * Reminder. `whenNotDone` and `alerts` are the rules in force, already worked out; null means
+ * the built-in Category's.
+ */
+export interface RuleFacts {
+  category: CategoryId;
+  whenNotDone?: WhenNotDone | null;
+  alerts?: AlertOffset[] | null;
+}
+
+/** What happens when it isn't done. Medicines are always Missed, never anything else (D-031). */
+export function whenNotDoneOf(r: RuleFacts): WhenNotDone {
+  if (r.category === "medicine") return "missed";
+  return r.whenNotDone && r.whenNotDone !== "missed" ? r.whenNotDone : category(r.category).whenNotDone;
+}
+
+/** When its Alerts go off. Medicines keep theirs: at each dose time (D-031). */
+export function alertsOf(r: RuleFacts): AlertOffset[] {
+  if (r.category === "medicine") return CATEGORY_ALERTS.medicine;
+  return r.alerts ?? CATEGORY_ALERTS[r.category];
+}

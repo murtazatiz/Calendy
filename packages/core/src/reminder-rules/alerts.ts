@@ -1,24 +1,10 @@
 // Alerts (issue #13, D-040, D-020, D-056, D-026): which notifications are due, to whom, and when.
 // The server runs this every minute; each Alert has a key so it is sent exactly once.
 
-import { category, type CategoryId } from "./categories";
+import { alertsOf, type AlertOffset, whenNotDoneOf } from "./categories";
 import { addDays, doseTimesOf, doseTimesOn, fixedDatesBetween, type HistoryEntry, occurrencesToShow, type SeriesFacts } from "./repeats";
 import { daysBetween, formatTime, isoDate, MISSED_AFTER_MINUTES, reminderStatus } from "./status";
 import { localDateIn } from "./today";
-
-/** When a Category's Alerts go off, relative to the due date (D-040). */
-type Offset = { kind: "days"; days: number } | { kind: "hours"; hours: number };
-
-const DEFAULT_ALERTS: Record<CategoryId, Offset[]> = {
-  medicine: [{ kind: "days", days: 0 }],
-  bill: [{ kind: "days", days: 3 }, { kind: "days", days: 0 }],
-  appointment: [{ kind: "days", days: 1 }, { kind: "hours", hours: 1 }],
-  servicing: [{ kind: "days", days: 7 }, { kind: "days", days: 0 }],
-  warranty: [{ kind: "days", days: 30 }, { kind: "days", days: 7 }],
-  renewal: [{ kind: "days", days: 30 }, { kind: "days", days: 7 }, { kind: "days", days: 1 }],
-  chore: [{ kind: "days", days: 0 }],
-  todo: [{ kind: "days", days: 0 }],
-};
 
 /** A dose not marked Done gets a follow-up Alert this long after its time (D-031). */
 export const MEDICINE_FOLLOW_UP_MINUTES = 30;
@@ -183,8 +169,8 @@ export function alertsBetween(
 ): DueAlert[] {
   const due: DueAlert[] = [];
   for (const r of reminders) {
-    const offsets = DEFAULT_ALERTS[r.category];
-    const followUp = category(r.category).whenNotDone === "overdue";
+    const offsets = alertsOf(r);
+    const followUp = whenNotDoneOf(r) === "overdue";
     const isMedicine = r.category === "medicine";
     const taker = r.assigneeId ?? r.createdBy;
     const doses = doseTimesOf(r);

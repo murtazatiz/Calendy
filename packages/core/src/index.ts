@@ -8,6 +8,7 @@ export * from "./links";
 export * from "./logo";
 export * from "./people";
 export * from "./reminder-rules/categories";
+export * from "./reminder-rules/custom-categories";
 export * from "./reminder-rules/input";
 export * from "./reminder-rules/repeats";
 export * from "./reminder-rules/status";

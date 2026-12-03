@@ -149,7 +149,7 @@ export function calendarPlacements<T extends SeriesFacts>(
     return placed;
   }
   // Done occurrences on their own dates.
-  const base = { category: r.category, important: r.important, title: r.title, reminder: r };
+  const base = { category: r.category, important: r.important, whenNotDone: r.whenNotDone, alerts: r.alerts, title: r.title, reminder: r };
   for (const e of history) {
     if (e.outcome === "done") {
       add({ ...base, key: `${r.id}:${e.dueDate}`, dueDate: e.dueDate, dueTime: e.dueTime ?? r.dueTime, doneAt: e.at, historyId: e.id });
